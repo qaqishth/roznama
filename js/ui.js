@@ -1,5 +1,5 @@
-import { t, lang } from './i18n.js?v=40b5ba8b5a';
-import { band } from './score.js?v=40b5ba8b5a';
+import { t, lang } from './i18n.js?v=2e27968cf0';
+import { band } from './score.js?v=2e27968cf0';
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 export const $ = (id) => document.getElementById(id);
 const paths = {

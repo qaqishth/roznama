@@ -1,10 +1,10 @@
 // Drawn scenes inside the topics: the library, the body month by month, and the piggy bank.
-import { t, cash, dLong, dMonth, dShort, lang, num } from './i18n.js?v=40b5ba8b5a';
-import { weekday } from './dates.js?v=40b5ba8b5a';
-import { band } from './score.js?v=40b5ba8b5a';
-import { CM, REWARD } from './life.js?v=40b5ba8b5a';
-import { badge, esc, icon, iconButton, tip, tone } from './ui.js?v=40b5ba8b5a';
-import { ART } from './world.js?v=40b5ba8b5a';
+import { t, cash, dLong, dMonth, dShort, lang, num } from './i18n.js?v=2e27968cf0';
+import { weekday } from './dates.js?v=2e27968cf0';
+import { band } from './score.js?v=2e27968cf0';
+import { CM, REWARD } from './life.js?v=2e27968cf0';
+import { badge, esc, icon, iconButton, tip, tone } from './ui.js?v=2e27968cf0';
+import { ART } from './world.js?v=2e27968cf0';
 
 const seedOf = (s) => [...String(s)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 9973, 7);
 const CLOTH = 7; // cloth colours for the covers, set in the stylesheet
@@ -63,9 +63,9 @@ export function piggy(have, goal, week, act = 'data-do="tap-extra"', hint = t.pi
 }
 /** the shopping list: only what a good month opened buys from it, and every card fills as that amount gets closer to its price */
 export function shop(life, book) {
-  const purse = life.purse(book), all = life.wishes(), can = (w) => life.canPay(book, w), open = all.filter((w) => !w.debt && !life.over(w)).sort((a, b) => can(b) - can(a) || (a.rest ? 1 : 0) - (b.rest ? 1 : 0) || life.next(b) - life.next(a) || a.order - b.order), last = (w) => life.pays(w).at(-1)?.day || '', old = all.filter((w) => !w.debt && life.over(w)).sort((a, b) => (last(a) < last(b) ? 1 : -1)), r = purse.now;
-  const debt = life.debt(), by = (w) => w.step || w.steps || w.rest, why = (w) => { const a = life.waits(w); return debt ? t.afterDebt : a ? t.afterThat(esc(a.name)) : w.steps && life.paidThisMonth(w) ? t.nextMonthPay(cash(life.next(w))) : w.rest ? t.restHint : t.buyLeft(cash(life.next(w) - purse.have)); };
-  const wish = (w) => { const got = life.paid(w), n = life.next(w), p = w.rest ? 0 : by(w) ? Math.min(100, Math.round((got / w.price) * 100)) : debt ? 0 : Math.min(100, Math.round((purse.have / w.price) * 100)), id = esc(w.id), ok = can(w); return `<li class="wish ${ok ? 'can' : ''}"><i class="fill" data-glide="wish-${id}" data-g="${p}" style="--g:${p}"></i><button type="button" class="face" id="wi-${id}" data-do="edit-wish" data-id="${id}" aria-label="${t.edit}: ${esc(w.name)}"></button><b dir="auto">${esc(w.name)}</b><strong><bdi>${w.rest ? t.restTitle : cash(w.price)}</bdi></strong>${by(w) && !w.rest ? `<small class="got">${t.paidOf(cash(got))}</small>` : ''}${ok ? `<button type="button" class="main small" id="buy-${id}" data-do="${by(w) ? 'pay' : 'buy'}" data-id="${id}">${w.rest ? t.buy : w.step ? t.paySession : by(w) ? t.payOne(cash(n)) : t.buy}</button>` : `<small>${why(w)}</small>`}</li>`; };
+  const purse = life.purse(book), all = life.wishes(), can = (w) => life.canPay(book, w), open = all.filter((w) => !w.debt && !life.over(w)).sort((a, b) => can(b) - can(a) || (b.must ? 1 : 0) - (a.must ? 1 : 0) || (a.rest ? 1 : 0) - (b.rest ? 1 : 0) || life.next(b) - life.next(a) || a.order - b.order), last = (w) => life.pays(w).at(-1)?.day || '', old = all.filter((w) => !w.debt && life.over(w)).sort((a, b) => (last(a) < last(b) ? 1 : -1)), r = purse.now;
+  const debt = life.debt(), by = (w) => w.step || w.steps || w.rest, why = (w) => { const a = life.waits(w); return debt ? (w.must ? t.mustAfter(cash(life.next(w))) : t.afterDebt) : w.must ? t.nextMonthPay(cash(life.next(w))) : a ? t.afterThat(esc(a.name)) : w.steps && life.paidThisMonth(w) ? t.nextMonthPay(cash(life.next(w))) : w.rest ? t.restHint : t.buyLeft(cash(life.next(w) - purse.have)); };
+  const wish = (w) => { const got = life.paid(w), n = life.next(w), p = w.rest ? 0 : by(w) ? Math.min(100, Math.round((got / w.price) * 100)) : debt ? 0 : Math.min(100, Math.round((purse.have / w.price) * 100)), id = esc(w.id), ok = can(w); return `<li class="wish ${ok ? 'can' : ''}"><i class="fill" data-glide="wish-${id}" data-g="${p}" style="--g:${p}"></i><button type="button" class="face" id="wi-${id}" data-do="edit-wish" data-id="${id}" aria-label="${t.edit}: ${esc(w.name)}"></button><b dir="auto">${esc(w.name)}</b><strong><bdi>${w.rest ? t.restTitle : cash(w.price)}</bdi></strong>${by(w) && !w.rest ? `<small class="got">${w.must && w.steps ? t.mustNo((w.pays || []).length + 1, w.steps.length) : t.paidOf(cash(got))}</small>` : ''}${ok ? `<button type="button" class="main small" id="buy-${id}" data-do="${by(w) ? 'pay' : 'buy'}" data-id="${id}">${w.rest ? t.buy : w.step ? t.paySession : by(w) ? t.payOne(cash(n)) : t.buy}</button>` : `<small>${why(w)}</small>`}</li>`; };
   /* a bought thing keeps its place in the list, at the end, ticked and dated */
   const had = (w) => `<li class="wish was"><span class="got-it">${icon('check')}</span><b dir="auto">${esc(w.name)}</b><strong><bdi>${cash(life.paid(w))}</bdi></strong><small>${t.boughtOn(dShort(last(w)))}</small>${iconButton('cross', `${t.remove}: ${w.name}`, `id="wd-${esc(w.id)}" data-do="drop-wish" data-id="${esc(w.id)}"`, 'del')}</li>`;
   const say = !r ? '' : r.saved <= 0 ? (debt ? t.monthDebt : t.monthEmpty) : r.pct >= REWARD ? t.monthOpens(cash(Math.round(r.saved * 2) / 2), cash(r.amount)) : t.monthShort(REWARD - r.pct, cash(Math.round(r.saved * 2) / 2));
@@ -77,7 +77,7 @@ const covers = (list) => `<span class="covers">${list.map((g) => `<span class="$
 /** what a month of 90, 95 or 100% opens, and what that buys */
 export function levels(life, book) {
   const u = life.usual(book); if (!u || !(u.saved > 0)) return '';
-  return `<ol class="months-p levels">${[90, 95, 100].map((p) => { const a = life.opens(p, u.saved); return `<li><b><bdi dir="ltr">${p}%</bdi></b><strong><bdi>${cash(a)}</bdi></strong><ul>${life.picks(a, true).map((g) => `<li class="${g.rest ? 'rest' : ''}"><span>${esc(g.name)}</span><bdi>${cash(Math.round(g.amount * 2) / 2)}</bdi></li>`).join('')}</ul></li>`; }).join('')}</ol><p class="muted">${u.now ? t.levelsNow(cash(Math.round(u.saved * 2) / 2)) : t.levelsUsual(cash(Math.round(u.saved * 2) / 2))} ${t.levelsRule}</p>`;
+  return `<ol class="months-p levels">${[90, 95, 100].map((p) => { const a = life.opens(p, u.saved); return `<li><b><bdi dir="ltr">${p}%</bdi></b><strong><bdi>${cash(a)}</bdi></strong><ul>${life.picks(a, true).map((g) => `<li class="${g.rest ? 'rest' : ''}"><span>${esc(g.name)}</span><bdi>${cash(Math.round(g.amount * 2) / 2)}</bdi></li>`).join('')}</ul></li>`; }).join('')}</ol><p class="muted">${u.now ? t.levelsNow(cash(Math.round(u.saved * 2) / 2)) : t.levelsUsual(cash(Math.round(u.saved * 2) / 2))} ${u.must ? `${t.levelsMust(cash(u.must))} ` : ''}${t.levelsRule}</p>`;
 }
 /** what every salary takes off the debt, month after month */
 export function payPlan(life) {

@@ -1,4 +1,4 @@
-import { more } from './words.js?v=40b5ba8b5a';
+import { more } from './words.js?v=2e27968cf0';
 const ar = {
   app: 'روزنامة', appA: 'روز', appB: 'نامة', today: 'اليوم', topics: 'المواضيع', progress: 'تقدمي', settings: 'الإعدادات', sections: 'الأقسام',
   prevDay: 'اليوم السابق', nextDay: 'اليوم التالي', backToday: 'رجوع لليوم', dayScore: 'سكور اليوم',

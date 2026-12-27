@@ -1,8 +1,8 @@
 // Calculations behind the built-in topics: calories and weight, salary and spending, books, goals, medals.
 // No DOM here. Health figures are estimates (Mifflin-St Jeor, 7700 kcal per kg), kept inside safe limits.
-import { iso, plus, range, toDate, weekday, weekStart } from './dates.js?v=40b5ba8b5a';
-import { mean } from './score.js?v=40b5ba8b5a';
-import { PRAYERS } from './core.js?v=40b5ba8b5a';
+import { iso, plus, range, toDate, weekday, weekStart } from './dates.js?v=2e27968cf0';
+import { mean } from './score.js?v=2e27968cf0';
+import { PRAYERS } from './core.js?v=2e27968cf0';
 
 const KCAL_PER_KG = 7700, ACTIVITY = { low: 1.2, mid: 1.375, high: 1.55 };
 /** centimetres lost for each kilo, roughly */
@@ -114,7 +114,9 @@ export class Life {
   debt() { const d = this.wishes().find((w) => w.debt); return d && !this.over(d) ? d : null; }
   waits(w) { const a = w.after && this.s.wishes[w.after]; return a && !this.over(a) ? a : null; }
   paidThisMonth(w) { const c = this.cycle(this.now); return (w.pays || []).some((x) => x.day >= c.start); }
-  canPay(book, w) { return !this.over(w) && !this.debt() && !this.waits(w) && !(w.steps && this.paidThisMonth(w)) && (w.rest ? this.purse(book).have > 0 : this.next(w) <= this.purse(book).have); }
+  /** `must`: a payment for every month once the debt is behind; it comes off the savings first, whatever the score was */
+  mustDue(w) { const debt = this.wishes().find((x) => x.debt); return !!w.must && !this.over(w) && !this.debt() && !this.paidThisMonth(w) && !(debt && (this.pays(debt).at(-1)?.day || '') >= this.cycle(this.now).start); }
+  canPay(book, w) { return w.must ? this.mustDue(w) : !this.over(w) && !this.debt() && !this.waits(w) && !(w.steps && this.paidThisMonth(w)) && (w.rest ? this.purse(book).have > 0 : this.next(w) <= this.purse(book).have); }
   /** the debt month by month, until it is paid; nothing on the list has a date */
   forecast() {
     return this.keep('forecast', () => {
@@ -133,23 +135,23 @@ export class Life {
     const p = this.plan('money'); if (!p) return { past: [], now: null }; const begin = p.daily ? this.begins(p) : this.s.plans.money.versions[0].from, debt = this.wishes().find((w) => w.debt), past = [], mark = (from, to) => { const known = from > to ? [] : range(from, to).map((d) => book.day(d)).filter((x) => x != null); return known.length ? Math.round(mean(known)) : null; };
     let owe = debt && !debt.bought ? debt.price : 0; if (this.now < begin) return { past, now: null, owe };
     for (let d = begin; ;) {
-      const c = this.cycle(d), from = c.start < begin ? begin : c.start, over = c.end < this.now, daily = p.daily && this.money(d), extra = Object.keys(this.s.days).reduce((a, x) => (x >= from && x <= c.end ? a + this.value('extra', x) : a), 0), all = over ? this.saved(from, c.end) : daily ? (daily.started ? Math.max(0, daily.real) : 0) + extra : this.saved(from, c.end), took = Math.min(owe, all), saved = all - took; owe -= took;
-      const pct = mark(from, over ? c.end : plus(this.now, -1)) ?? (over ? 0 : mark(this.now, this.now) ?? 0), row = { from, end: c.end, saved, pct, amount: this.opens(pct, saved) }; if (!over) return { past, now: row, owe }; past.push(row); d = plus(c.end, 1);
+      const c = this.cycle(d), from = c.start < begin ? begin : c.start, over = c.end < this.now, daily = p.daily && this.money(d), extra = Object.keys(this.s.days).reduce((a, x) => (x >= from && x <= c.end ? a + this.value('extra', x) : a), 0), all = over ? this.saved(from, c.end) : daily ? (daily.started ? Math.max(0, daily.real) : 0) + extra : this.saved(from, c.end), took = Math.min(owe, all), must = this.wishes().filter((w) => w.must).reduce((a, w) => a + (this.pays(w).some((x) => x.day >= from && x.day <= c.end) ? this.pays(w).reduce((b, x) => (x.day >= from && x.day <= c.end ? b + x.amount : b), 0) : !over && this.mustDue(w) ? this.next(w) : 0), 0), saved = Math.max(0, all - took - must); owe -= took;
+      const pct = mark(from, over ? c.end : plus(this.now, -1)) ?? (over ? 0 : mark(this.now, this.now) ?? 0), row = { from, end: c.end, saved, pct, must, amount: this.opens(pct, saved) }; if (!over) return { past, now: row, owe }; past.push(row); d = plus(c.end, 1);
     }
   }
   /** what may be spent on the list now: everything the finished months opened, minus what was bought */
   purse(book) {
-    const r = this.results(book), used = this.wishes().filter((w) => !w.debt).reduce((a, w) => a + this.paid(w), 0);
-    return { ...r, have: Math.max(0, Math.min(r.past.reduce((a, x) => a + x.amount, 0) - used, this.held())) };
+    const r = this.results(book), start = this.cycle(this.now).start, used = this.wishes().filter((w) => !w.debt && !w.must).reduce((a, w) => a + this.paid(w), 0), early = this.wishes().filter((w) => w.must).reduce((a, w) => a + this.pays(w).reduce((b, x) => (x.day >= start ? b + x.amount : b), 0), 0); // this month's payment comes from this month's salary
+    return { ...r, have: Math.max(0, Math.min(r.past.reduce((a, x) => a + x.amount, 0) - used, this.held() + early)) };
   }
   /** the dearest things an amount covers, one after the other; whatever is left goes to `rest` */
   picks(amount, fresh = false) {
     const got = []; let left = amount; if (!(amount > 0)) return got;
-    for (const w of this.wishes().filter((w) => !w.debt && !w.rest && !this.over(w) && !this.waits(w) && (fresh || !(w.steps && this.paidThisMonth(w)))).sort((a, b) => this.next(b) - this.next(a) || a.order - b.order)) { const n = this.next(w); if (n > 0 && n <= left) { got.push({ id: w.id, name: w.name, amount: n, part: !!(w.step || w.steps) }); left -= n; } }
+    for (const w of this.wishes().filter((w) => !w.debt && !w.rest && !w.must && !this.over(w) && !this.waits(w) && (fresh || !(w.steps && this.paidThisMonth(w)))).sort((a, b) => this.next(b) - this.next(a) || a.order - b.order)) { const n = this.next(w); if (n > 0 && n <= left) { got.push({ id: w.id, name: w.name, amount: n, part: !!(w.step || w.steps) }); left -= n; } }
     const rest = this.wishes().find((w) => w.rest); if (rest && left > 0) got.push({ id: rest.id, name: rest.name, amount: left, rest: true }); return got;
   }
   /** a month's savings to show what each result would open: this month's, or a usual month while the debt still takes them */
-  usual(book) { const r = this.purse(book).now, p = this.plan('money'); if (r?.saved > 0) return { saved: r.saved, now: true }; if (!p?.daily) return null; let d = this.now < p.starts ? p.starts : this.now; for (let i = 0; i < 12 && this.debt() && d <= (this.payDate(this.debt().id) || ''); i++) d = plus(this.money(d).end, 1); return { saved: this.money(d).save, now: false }; }
+  usual(book) { const r = this.purse(book).now, p = this.plan('money'); if (r?.saved > 0) return { saved: r.saved, must: r.must, now: true }; if (!p?.daily) return null; let d = this.now < p.starts ? p.starts : this.now; for (let i = 0; i < 12 && this.debt() && d <= (this.payDate(this.debt().id) || ''); i++) d = plus(this.money(d).end, 1); const must = this.wishes().filter((w) => w.must && !this.over(w)).reduce((a, w) => a + this.next(w), 0); return { saved: Math.max(0, this.money(d).save - must), must, now: false }; }
 
   /* ---- books: pages go to the book being read, one entry per book and day ---- */
   reads() { return Object.values(this.s.reads || {}); }

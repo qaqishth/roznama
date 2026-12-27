@@ -1,7 +1,7 @@
 // The first visit, one small step at a time: pick topics, fill each with tasks, choose goals, add the numbers that need you.
 // Nothing here is personal; it is the same for every new account, and everything can be changed later.
-import { TASKS } from './core.js?v=40b5ba8b5a';
-import { lang, local } from './i18n.js?v=40b5ba8b5a';
+import { TASKS } from './core.js?v=2e27968cf0';
+import { lang, local } from './i18n.js?v=2e27968cf0';
 const N = (ar, en) => ({ ar, en }), MIN = N('دقيقة', 'min');
 /* a ready task: key, title, chosen at first, hint, and its plan. A key found in core.js brings that task's own calculation */
 const T = (key, title, on, hint, plan) => ({ key, title, on: !!on, hint, plan });
