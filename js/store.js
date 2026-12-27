@@ -1,8 +1,8 @@
 // The one place the pages read and write through. The preview keeps data in this browser;
 // at launch the same methods are backed by the online database, and no page changes.
-import { coreItems } from './core.js?v=27a4872fab';
-import { today } from './dates.js?v=27a4872fab';
-import { blank as firstVisit } from './first.js?v=27a4872fab';
+import { coreItems } from './core.js?v=30a662a0ef';
+import { today } from './dates.js?v=30a662a0ef';
+import { blank as firstVisit } from './first.js?v=30a662a0ef';
 export const KINDS = ['topics', 'tasks', 'days', 'goals', 'plans', 'weights', 'books', 'expenses', 'meals', 'foods', 'reads', 'cats', 'wishes', 'rewards', 'sizes'];
 export const VERSION = 10;
 /** data saved by an older version gets what came later: the vitamins, and ten cups of water */
@@ -39,7 +39,7 @@ export class Store {
   blank(d) { return { user: null, prefs: this.prefs || { lang: 'ar', look: 'system' }, ...Object.fromEntries(KINDS.map((k) => [k, d?.[k] || {}])) }; }
   /** a new account starts empty, with the guide that fills it step by step */
   fresh() { Object.assign(this, Object.fromEntries(KINDS.map((k) => [k, {}]))); const { tour, ...rest } = this.prefs; this.prefs = { ...rest, guide: firstVisit() }; }
-  reset(withSeed) { this.enter('demo'); if (withSeed) Object.assign(this, this.blank(this.seed?.())); else this.fresh(); this.user = { email: 'demo@roznama.app' }; this.changed(); }
+  reset(withSeed) { this.enter('demo'); if (withSeed) { const { guide, tour, ...rest } = this.prefs; this.prefs = rest; } if (withSeed) Object.assign(this, this.blank(this.seed?.())); else this.fresh(); this.user = { email: 'demo@roznama.app' }; this.changed(); }
   changed() { if (this.who) { const { user, prefs } = this; write(this.key, { v: VERSION, user, prefs, ...Object.fromEntries(KINDS.map((k) => [k, this[k]])) }); } else write('roznama-gate', { lang: this.prefs.lang, look: this.prefs.look }); this.subs.forEach((f) => f()); }
   subscribe(f) { this.subs.add(f); }
   list(kind) { return Object.values(this[kind]); }

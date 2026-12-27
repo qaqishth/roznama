@@ -1,8 +1,8 @@
 // Calculations behind the built-in topics: calories and weight, salary and spending, books, goals, medals.
 // No DOM here. Health figures are estimates (Mifflin-St Jeor, 7700 kcal per kg), kept inside safe limits.
-import { iso, plus, range, toDate, weekday, weekStart } from './dates.js?v=27a4872fab';
-import { mean } from './score.js?v=27a4872fab';
-import { PRAYERS } from './core.js?v=27a4872fab';
+import { iso, plus, range, toDate, weekday, weekStart } from './dates.js?v=30a662a0ef';
+import { mean } from './score.js?v=30a662a0ef';
+import { PRAYERS } from './core.js?v=30a662a0ef';
 
 const KCAL_PER_KG = 7700, ACTIVITY = { low: 1.2, mid: 1.375, high: 1.55 };
 /** centimetres lost for each kilo, roughly */
