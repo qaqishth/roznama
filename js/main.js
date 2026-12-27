@@ -1,15 +1,17 @@
-import { t, cash, lang, local, setLang, dLong } from './i18n.js?v=f63d77c26e';
-import { plus, today } from './dates.js?v=f63d77c26e';
-import { Book, band, endRun, isFinished, lastRun, planToday, sendBack } from './score.js?v=f63d77c26e';
-import { finish, store } from './setup.js?v=f63d77c26e';
-import { Life } from './life.js?v=f63d77c26e';
-import { $, burst, dayIcon, esc, floatUp, glide, icon, logo, roll, toast, tone } from './ui.js?v=f63d77c26e';
-import { lineForm, projItemForm, moneyFlatForm, payForm, sizesForm, wishForm, billForm, bookForm, bulkForm, extraForm, mealsForm, recapForm, closeDialog, detailsForm, goalForm, logForm, openDialog, planForm, restoreFocus, taskForm, topicForm, weighForm, yearForm } from './forms.js?v=f63d77c26e';
-import { enableDrag } from './drag.js?v=f63d77c26e';
-import { dayView, tick } from './views/day.js?v=f63d77c26e';
-import { topicsView } from './views/topics.js?v=f63d77c26e';
-import { progressView, tell } from './views/progress.js?v=f63d77c26e';
-import { gateView, profileView, tools } from './views/other.js?v=f63d77c26e';
+import { t, cash, lang, local, setLang, dLong } from './i18n.js?v=27a4872fab';
+import { plus, today } from './dates.js?v=27a4872fab';
+import { Book, band, endRun, isFinished, lastRun, planToday, sendBack } from './score.js?v=27a4872fab';
+import { finish, store } from './setup.js?v=27a4872fab';
+import { actions as guideActions, add as guideAdd, guideView, setOff, tour } from './guide.js?v=27a4872fab';
+import { Life } from './life.js?v=27a4872fab';
+import { $, burst, dayIcon, esc, floatUp, glide, icon, logo, roll, toast, tone } from './ui.js?v=27a4872fab';
+import { lineForm, projItemForm, moneyFlatForm, payForm, sizesForm, wishForm, billForm, bookForm, bulkForm, extraForm, mealsForm, recapForm, closeDialog, detailsForm, goalForm, logForm, openDialog, planForm, restoreFocus, taskForm, topicForm, weighForm, yearForm } from './forms.js?v=27a4872fab';
+import { newId } from './store.js?v=27a4872fab';
+import { enableDrag } from './drag.js?v=27a4872fab';
+import { dayView, tick } from './views/day.js?v=27a4872fab';
+import { topicsView } from './views/topics.js?v=27a4872fab';
+import { progressView, tell } from './views/progress.js?v=27a4872fab';
+import { gateView, profileView, tools } from './views/other.js?v=27a4872fab';
 
 const GATES = ['signin', 'signup', 'forgot', 'sent', 'full', 'confirm'], PAGES = ['today', 'topics', 'progress', 'profile'];
 const app = {
@@ -57,6 +59,7 @@ function draw() {
   const root = $('app'), active = document.activeElement; if (active?.dataset?.count || dragging()) { waiting = true; return; } waiting = false;
   const focus = active?.id, open = [...root.querySelectorAll('details[open]')].map((x) => x.id), year = $('year-scroll')?.scrollLeft;
   if (!store.user) root.innerHTML = gateView(store.recovering ? 'newpass' : store.stuck ? 'stuck' : store.loading ? 'loading' : app.gate, app.mail, store.online);
+  else if (store.prefs.guide) root.innerHTML = `<div class="shell guide-s">${tools(store, 'top')}${guideView(app)}</div>`;
   else {
     const body = { today: () => dayView(app.book, app.life, app.day, app.preview), topics: () => topicsView(app.book, app.life, app.span), progress: () => progressView(app.book, app.life, app), profile: () => profileView(store, app.book, app.life) }[app.page]();
     root.innerHTML = `<div class="shell">${tools(store, 'top')}${nav()}<main id="main" class="p-${app.page}">${body}</main></div>`;
@@ -66,8 +69,8 @@ function draw() {
   }
   const alive = [...root.querySelectorAll('.p-today .life')], seen = garden; if (seen.day === app.day) alive.forEach((e) => { if (!seen.ids.has(e.dataset.life)) e.classList.add('born'); }); garden = { day: app.page === 'today' ? app.day : seen.day, ids: app.page === 'today' ? new Set(alive.map((e) => e.dataset.life)) : seen.ids };
   glide(root); roll(root.querySelector('.p-today .score'), 'score'); tick();
-  if (store.user && app.page === 'today') celebrate(root);
-  if (store.user) { awards(); greet(); }
+  if (store.user && !store.prefs.guide && app.page === 'today') celebrate(root);
+  if (store.user && !store.prefs.guide) { awards(); if (store.prefs.tour == null) greet(); } tour(app);
   open.forEach((id) => { if ($(id)) $(id).open = true; }); if (focus && document.activeElement?.id !== focus) $(focus)?.focus({ preventScroll: true });
 }
 /* the card that was just tapped fills from the finger; a topic or a day that just became complete throws petals */
@@ -147,6 +150,7 @@ const actions = {
   'delete-account': async () => { closeDialog(); app.gate = 'signup'; const r = await store.deleteAccount(); if (r?.error) toast(t.fault[r.error] || t.fault.other); },
   'show-pass': (e) => { const i = $(e.dataset.for), on = i.type === 'password'; i.type = on ? 'text' : 'password'; e.textContent = on ? t.hidePass : t.showPass; },
 };
+Object.assign(actions, guideActions(app, newId));
 function showColumn(e) { const box = e.parentElement; box.querySelector('.on')?.classList.remove('on'); e.classList.add('on'); (box.dataset.tells ? $(box.dataset.tells) : box.nextElementSibling).textContent = e.dataset.tell; }
 document.addEventListener('click', (e) => {
   const cell = e.target.closest('[data-d]'); if (cell) { app.picked = cell.dataset.d; $('year').querySelector('.on')?.classList.remove('on'); cell.classList.add('on'); $('year-tell').firstElementChild.textContent = tell(dLong(app.picked), app.book.day(app.picked)); return; }
@@ -166,9 +170,11 @@ document.addEventListener('pointerover', (e) => { if (e.pointerType === 'mouse')
 document.addEventListener('pointerup', (e) => { if (e.pointerType !== 'mouse') showTip(tipOf(e), 2200); });
 document.addEventListener('focusin', (e) => { if (e.target.matches?.(':focus-visible')) showTip(tipOf(e)); }); document.addEventListener('focusout', () => showTip(null)); addEventListener('scroll', () => showTip(null), { passive: true, capture: true });
 document.addEventListener('pointerover', (e) => { const c = e.pointerType === 'mouse' && e.target.closest('[data-do=column]'); if (c) showColumn(c); });
-document.addEventListener('change', (e) => { const el = e.target; if (el.dataset.count) setCount(el.dataset.count, +el.value); else if (el.id === 'my-name') store.setPref('name', el.value.trim()); else if (el.id === 'restore-file' && el.files[0]) { const file = el.files[0]; el.value = ''; (file.size > 2e7 ? Promise.reject() : file.text()).then((x) => { const d = JSON.parse(x); if (d?.app !== 'roznama') throw 0; app.restoring = d; openDialog(`<h2>${t.restoreAsk}</h2><p>${t.restoreText(dLong(d.at.slice(0, 10)))}</p><div class="actions"><button type="button" class="main" data-do="restore-yes" data-first>${t.restoreYes}</button><button type="button" class="line" data-do="close">${t.cancel}</button></div>`, t.restoreAsk); }).catch(() => toast(t.restoreBad)); } });
+document.addEventListener('change', (e) => { const el = e.target; if (el.dataset.goff) setOff(app, +el.dataset.goff, el.checked); else if (el.dataset.count) setCount(el.dataset.count, +el.value); else if (el.id === 'my-name') { if (store.prefs.guide) store.prefs = { ...store.prefs, name: el.value.trim() }; else store.setPref('name', el.value.trim()); } // in the guide it is saved with the next step, so a press right after typing isn't lost
+ else if (el.id === 'restore-file' && el.files[0]) { const file = el.files[0]; el.value = ''; (file.size > 2e7 ? Promise.reject() : file.text()).then((x) => { const d = JSON.parse(x); if (d?.app !== 'roznama') throw 0; app.restoring = d; openDialog(`<h2>${t.restoreAsk}</h2><p>${t.restoreText(dLong(d.at.slice(0, 10)))}</p><div class="actions"><button type="button" class="main" data-do="restore-yes" data-first>${t.restoreYes}</button><button type="button" class="line" data-do="close">${t.cancel}</button></div>`, t.restoreAsk); }).catch(() => toast(t.restoreBad)); } });
 document.addEventListener('focusout', (e) => { if (e.target.dataset?.count && waiting) setTimeout(later, 0); });
 document.addEventListener('submit', async (e) => {
+  if (e.target.classList.contains('own-g')) { e.preventDefault(); return guideAdd(app, e.target, newId); }
   if (e.target.id !== 'gate') return; e.preventDefault(); const page = e.target.dataset.page, email = $('email')?.value.trim() || '', pass = $('password');
   const bad = (id, text) => { const h = $(`${id}-e`); h.textContent = text; h.classList.add('error'); $(id).setAttribute('aria-invalid', 'true'); $(id).focus(); };
   if ($('email') && !/^\S+@\S+\.\S+$/.test(email)) return bad('email', t.needEmail); if (pass && pass.value.length < 8) return bad('password', t.needPass);

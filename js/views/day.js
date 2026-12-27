@@ -1,9 +1,9 @@
-import { t, lang, cash, dFull, dLong, dShort, local, num } from '../i18n.js?v=f63d77c26e';
-import { toDate, plus, range, weekday, weekStart } from '../dates.js?v=f63d77c26e';
-import { band, BONUS } from '../score.js?v=f63d77c26e';
-import { badge, bloom, esc, WEEK_TINT, icon, iconButton, hue, tip, tone } from '../ui.js?v=f63d77c26e';
-import { living, sample, world } from '../world.js?v=f63d77c26e';
-import { lineOf } from '../lines.js?v=f63d77c26e';
+import { t, lang, cash, dFull, dLong, dShort, local, num } from '../i18n.js?v=27a4872fab';
+import { toDate, plus, range, weekday, weekStart } from '../dates.js?v=27a4872fab';
+import { band, BONUS } from '../score.js?v=27a4872fab';
+import { badge, bloom, esc, WEEK_TINT, icon, iconButton, hue, tip, tone } from '../ui.js?v=27a4872fab';
+import { living, sample, world } from '../world.js?v=27a4872fab';
+import { lineOf } from '../lines.js?v=27a4872fab';
 
 export const startCard = () => `<section class="start">${badge('leaf', 60, 'huge')}<h2>${t.startTitle}</h2><p>${t.startText}</p><div class="actions"><button type="button" class="main" data-do="new-topic">${t.addTopic}</button><button type="button" class="line" data-do="bulk">${t.startMany}</button></div></section>`;
 
@@ -29,7 +29,7 @@ function soon(book, life) {
   const day = life.base, rows = book.active(day).map((p) => [p, book.of(p.id).filter((x) => book.at(x, day)).length]).filter((r) => r[1]);
   return `<section class="soon"><h2>${t.soonTitle(dLong(day))}</h2><p>${t.soonText}</p><ul>${rows.map(([p, n]) => `<li ${hue(p)}>${badge(p.icon, 100)}<div><b>${esc(p.name)}</b><small>${t.soonN(n)}</small></div></li>`).join('')}</ul></section>`;
 }
-const setup = (life) => { const need = [['health', 'heart', t.healthPlan, !life.health()], ['money', 'coin', t.moneyPlan, !life.money()], ['book', 'book', t.bookNew, !life.books().length]].filter((x) => x[3]); return need.length > 1 ? `<section class="setup"><div><h2>${t.setupTitle}</h2><p>${t.setupText}</p></div>${need.map(([k, i, l]) => `<button type="button" id="plan-${k}" data-do="plan" data-kind="${k}">${icon(i)}${l}</button>`).join('')}</section>` : ''; };
+const setup = (life) => { const need = [['health', 'heart', t.healthPlan, life.s.tasks.calories && !life.health()], ['money', 'coin', t.moneyPlan, life.s.tasks.spend && !life.money()], ['book', 'book', t.bookNew, life.s.tasks.pages && !life.books().length]].filter((x) => x[3]); return need.length ? `<section class="setup"><div><h2>${t.setupTitle}</h2><p>${t.setupText}</p></div>${need.map(([k, i, l]) => `<button type="button" id="plan-${k}" data-do="plan" data-kind="${k}">${icon(i)}${l}</button>`).join('')}</section>` : ''; };
 
 /* a counted task: press minus or plus, or write the number; the card fills as it grows */
 const stepOf = (target) => (target >= 1000 ? 500 : target >= 100 ? 30 : target >= 50 ? 15 : target >= 25 ? 5 : 1);

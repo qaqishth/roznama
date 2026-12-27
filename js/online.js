@@ -1,8 +1,6 @@
 // The same store the pages already use, kept in step with the database.
 // Every change is written on the device first, then sent; what couldn't be sent waits and goes out later.
-import { KINDS, Store, VERSION } from './store.js?v=f63d77c26e';
-import { coreItems } from './core.js?v=f63d77c26e';
-import { today } from './dates.js?v=f63d77c26e';
+import { KINDS, Store, VERSION } from './store.js?v=27a4872fab';
 const ALL = ['prefs', ...KINDS], BATCH = 200, PAGE = 1000;
 const read = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
@@ -40,7 +38,7 @@ export class OnlineStore extends Store {
     const uid = user.id, rows = await this.pull(); if (this.uid !== uid) return;
     if (rows == null) { this.stuck = true; this.tell(); return; }
     this.user = { email: user.email }; this.loading = this.stuck = false;
-    if (!rows) { Object.assign(this, coreItems(today())); return this.changed(); }
+    if (!rows) { this.fresh(); return this.changed(); }
     this.keep(); this.tell();
   }
   retry() { this.stuck = false; this.tell(); return this.db.auth.getSession().then(({ data }) => (data?.session ? this.first(data.session.user) : this.shut())); }

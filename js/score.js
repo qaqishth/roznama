@@ -4,7 +4,7 @@
 //                 its value for a day lives in days[date][taskId]; -1 means X.
 // One-off task:   runs = [{ from, to, end: null|done|x|back }], the spans it sat on "today".
 // Every topic is worth the same share of the day; inside it, the day's tasks share equally.
-import { plus, range, toDate, lastOfMonth, weekday, iso } from './dates.js?v=f63d77c26e';
+import { plus, range, toDate, lastOfMonth, weekday, iso } from './dates.js?v=27a4872fab';
 
 export const BONUS = 5; // points a day gets when extra money was put aside; not putting any never costs a point
 /** the bill date a day belongs to: shown from 3 days before, until the next one comes up */
