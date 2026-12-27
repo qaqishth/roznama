@@ -1,14 +1,14 @@
 // The three dialogs: task, topic, and adding a whole list from text.
-import { t, cash, dLong, dMonth, dShort, local, num } from './i18n.js?v=30a662a0ef';
-import { plus, range, toDate, weekday } from './dates.js?v=30a662a0ef';
-import { $, badge, bloom, esc, WEEK_TINT, icon, ICONS, iconButton, heatKey, ring, tip, toast, tintOf, TINTS, tone } from './ui.js?v=30a662a0ef';
-import { sample, world } from './world.js?v=30a662a0ef';
-import { CATEGORIES } from './core.js?v=30a662a0ef';
-import { CM, healthPlan, LOWEST, REWARD, lowestWeight } from './life.js?v=30a662a0ef';
-import { newId } from './store.js?v=30a662a0ef';
-import { band, isFinished, isLive, lastRun, planToday, reschedule, scheduleOn, sendBack } from './score.js?v=30a662a0ef';
-import { norm, parseBulk } from './bulk.js?v=30a662a0ef';
-import { describe } from './views/topics.js?v=30a662a0ef';
+import { t, cash, dLong, dMonth, dShort, local, num } from './i18n.js?v=178c550f52';
+import { plus, range, toDate, weekday } from './dates.js?v=178c550f52';
+import { $, badge, bloom, esc, WEEK_TINT, icon, ICONS, iconButton, heatKey, ring, tip, toast, tintOf, TINTS, tone } from './ui.js?v=178c550f52';
+import { sample, world } from './world.js?v=178c550f52';
+import { CATEGORIES } from './core.js?v=178c550f52';
+import { CM, healthPlan, LOWEST, REWARD, lowestWeight } from './life.js?v=178c550f52';
+import { newId } from './store.js?v=178c550f52';
+import { band, isFinished, isLive, lastRun, planToday, reschedule, scheduleOn, sendBack } from './score.js?v=178c550f52';
+import { norm, parseBulk } from './bulk.js?v=178c550f52';
+import { describe } from './views/topics.js?v=178c550f52';
 
 let opener;
 export function openDialog(html, label) {
@@ -207,14 +207,14 @@ export function mealsForm(app, view = {}) {
   const e = view.edit && store.meals[view.edit], form = view.add || e || !meals.length;
   openDialog(`<div class="meals"><header class="food-top"><h2>${t.hToday}</h2><div class="food-rings">${ring(now.limit ? Math.min(100, Math.round((now.kcal / now.limit) * 100)) : 0, num(now.kcal), `wide b${now.key === 'over' ? 'w' : 4}`)}<span>${t.kcalN}<b dir="ltr">${now.limit ? `/ ${num(now.limit)}` : ''}</b></span>${ring(now.target ? Math.min(100, Math.round((now.protein / now.target) * 100)) : 0, num(now.protein), 'wide')}<span>${local({ ar: 'بروتين', en: 'Protein' })}<b dir="ltr">${now.target ? `/ ${num(now.target)}` : ''}</b></span></div><p class="verdict" data-band="${now.band}">${text}</p></header>
     ${eaten.length ? `<div class="eaten"><b>${t.mealsToday}</b><ul>${eaten.map((x) => `<li>${esc(x.name)}${iconButton('cross', `${t.remove}: ${x.name}`, `data-un="${esc(x.id)}"`)}</li>`).join('')}</ul></div>` : ''}
-    ${form ? `<form id="form" novalidate><h3>${e ? t.editMeal : t.newMeal}</h3>${meals.length ? '' : `<p class="muted">${t.noMeals}</p>`}<div class="field"><label for="m-name">${t.mealName}</label><input id="m-name" dir="auto" maxlength="60" data-first placeholder="${t.mealEx}" value="${esc(e?.name)}"></div><div class="pair">${number('m-kcal', t.kcalN, e?.kcal)}${number('m-pro', t.proteinN, e?.protein)}</div><p class="error" id="form-error" role="alert"></p><div class="actions"><button class="main">${e ? t.save : t.saveMeal}</button>${meals.length ? `<button type="button" class="line" id="m-back">${t.cancel}</button>` : ''}${e ? `<button type="button" class="danger" id="gone">${t.remove}</button>` : ''}</div></form>`
-    : `<div class="meal-h"><h3>${t.mealPick}</h3><button type="button" class="line small" id="m-new">${icon('plus')}${t.newMeal}</button></div><ul class="meal-grid">${meals.map((m) => `<li class="${count(m.id) ? 'on' : ''} ${fit?.id === m.id ? 'fit' : ''}"><button type="button" data-eat="${esc(m.id)}"><b>${esc(m.name)}</b><small><bdi>${num(m.kcal)} ${t.kcalN}</bdi>${t.comma}<bdi>${num(m.protein)} ${t.gram}</bdi></small>${fit?.id === m.id ? `<em>${t.fit}</em>` : ''}${count(m.id) ? `<i><bdi dir="ltr">×${count(m.id)}</bdi></i>` : ''}</button>${iconButton('more', `${t.editMeal}: ${m.name}`, `data-meal="${esc(m.id)}"`)}</li>`).join('')}</ul>`}
+    ${form ? `<form id="form" novalidate><h3>${e ? t.editMeal : t.newMeal}</h3>${meals.length ? '' : `<p class="muted">${t.noMeals}</p>`}<div class="field"><label for="m-name">${t.mealName}</label><input id="m-name" dir="auto" maxlength="60" data-first placeholder="${t.mealEx}" value="${esc(e?.name)}"></div><div class="pair">${number('m-kcal', t.kcalN, e?.kcal)}${number('m-pro', t.proteinN, e?.protein)}</div><div class="field"><label for="m-note">${t.mealNote}</label><textarea id="m-note" rows="2" dir="auto" maxlength="300">${esc(e?.note)}</textarea></div><p class="error" id="form-error" role="alert"></p><div class="actions"><button class="main">${e ? t.save : t.saveMeal}</button>${meals.length ? `<button type="button" class="line" id="m-back">${t.cancel}</button>` : ''}${e ? `<button type="button" class="danger" id="gone">${t.remove}</button>` : ''}</div></form>`
+    : `<div class="meal-h"><h3>${t.mealPick}</h3><button type="button" class="line small" id="m-new">${icon('plus')}${t.newMeal}</button></div><ul class="meal-grid">${meals.map((m) => `<li class="${count(m.id) ? 'on' : ''} ${fit?.id === m.id ? 'fit' : ''}"><button type="button" data-eat="${esc(m.id)}"><b>${esc(m.name)}</b><small><bdi>${num(m.kcal)} ${t.kcalN}</bdi>${t.comma}<bdi>${num(m.protein)} ${t.gram}</bdi></small>${m.note ? `<span class="m-note" dir="auto">${esc(m.note)}</span>` : ''}${fit?.id === m.id ? `<em>${t.fit}</em>` : ''}${count(m.id) ? `<i><bdi dir="ltr">×${count(m.id)}</bdi></i>` : ''}</button>${iconButton('more', `${t.editMeal}: ${m.name}`, `data-meal="${esc(m.id)}"`)}</li>`).join('')}</ul>`}
     <div class="actions foot"><button type="button" class="${form ? 'line' : 'main'}" data-do="close">${t.close}</button></div></div>`, t.hToday);
   const d = $('dialog');
   d.querySelectorAll('[data-eat]').forEach((b) => { b.onclick = () => eat(store.meals[b.dataset.eat]); }); d.querySelectorAll('[data-un]').forEach((b) => { b.onclick = () => { store.drop('foods', b.dataset.un); mark(); }; }); d.querySelectorAll('[data-meal]').forEach((b) => { b.onclick = () => mealsForm(app, { edit: b.dataset.meal }); });
   if ($('m-new')) $('m-new').onclick = () => mealsForm(app, { add: true }); if ($('m-back')) $('m-back').onclick = () => mealsForm(app);
   if ($('gone')) $('gone').onclick = () => { store.drop('meals', e.id); app.refresh(); mealsForm(app); };
-  if (form) $('form').onsubmit = (ev) => { ev.preventDefault(); const name = $('m-name').value.trim(), kcal = Math.round(+$('m-kcal').value), protein = Math.max(0, Math.round(+$('m-pro').value || 0)); if (!name || !(kcal > 0)) return fail(name ? 'm-kcal' : 'm-name', t.needMeal); const m = { ...(e || { id: newId(), order: Date.now() }), name, kcal, protein }; store.put('meals', m); if (e) { app.refresh(); mealsForm(app); } else eat(m); };
+  if (form) $('form').onsubmit = (ev) => { ev.preventDefault(); const name = $('m-name').value.trim(), kcal = Math.round(+$('m-kcal').value), protein = Math.max(0, Math.round(+$('m-pro').value || 0)); if (!name || !(kcal > 0)) return fail(name ? 'm-kcal' : 'm-name', t.needMeal); const m = { ...(e || { id: newId(), order: Date.now() }), name, kcal, protein, note: $('m-note').value.trim() }; store.put('meals', m); if (e) { app.refresh(); mealsForm(app); } else eat(m); };
 }
 /* ---- something to buy with reward money ---- */
 export function wishForm(app, id) {
