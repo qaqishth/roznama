@@ -1,14 +1,14 @@
 // The three dialogs: task, topic, and adding a whole list from text.
-import { t, cash, dLong, dMonth, dShort, local, num } from './i18n.js?v=22494b868a';
-import { plus, range, toDate, weekday } from './dates.js?v=22494b868a';
-import { $, badge, bloom, esc, WEEK_TINT, icon, ICONS, iconButton, heatKey, ring, tip, toast, tintOf, TINTS, tone, hue } from './ui.js?v=22494b868a';
-import { sample, world } from './world.js?v=22494b868a';
-import { CATEGORIES } from './core.js?v=22494b868a';
-import { CM, healthPlan, LOWEST, REWARD, lowestWeight } from './life.js?v=22494b868a';
-import { newId } from './store.js?v=22494b868a';
-import { band, isFinished, isLive, lastRun, planToday, reschedule, scheduleOn, sendBack } from './score.js?v=22494b868a';
-import { norm, parseBulk } from './bulk.js?v=22494b868a';
-import { describe } from './views/topics.js?v=22494b868a';
+import { t, cash, dLong, dMonth, dShort, local, num } from './i18n.js?v=40b5ba8b5a';
+import { plus, range, toDate, weekday } from './dates.js?v=40b5ba8b5a';
+import { $, badge, bloom, esc, WEEK_TINT, icon, ICONS, iconButton, heatKey, ring, tip, toast, tintOf, TINTS, tone, hue } from './ui.js?v=40b5ba8b5a';
+import { sample, world } from './world.js?v=40b5ba8b5a';
+import { CATEGORIES } from './core.js?v=40b5ba8b5a';
+import { CM, healthPlan, LOWEST, lowestWeight } from './life.js?v=40b5ba8b5a';
+import { newId } from './store.js?v=40b5ba8b5a';
+import { band, isFinished, isLive, lastRun, planToday, reschedule, scheduleOn, sendBack } from './score.js?v=40b5ba8b5a';
+import { norm, parseBulk } from './bulk.js?v=40b5ba8b5a';
+import { describe } from './views/topics.js?v=40b5ba8b5a';
 
 let opener;
 export function openDialog(html, label) {
@@ -138,7 +138,7 @@ export function payForm(app, w) {
 }
 /** the bell: what is waiting, and reminders of your own */
 export function bellForm(app, adding) {
-  const list = app.notices(), own = app.store.plans.remind?.list || [], words = (x) => ({ weigh: () => [t.nz.weigh, t.nz.weighT], sizes: () => [t.nz.sizes, t.nz.sizesT], bill: () => [x.one || t.billsOne, `${cash(x.sum)}${t.comma}${x.late ? t.billLate(dShort(x.due)) : t.billDue(dShort(x.due))}`], task: () => [x.title, x.topic?.name], once: () => [x.title, x.late ? t.overdue(dShort(x.due)) : t.until(dShort(x.due))], payday: () => [t.nz.payday, t.nz.paydayT(cash(Math.round(x.save * 2) / 2))], session: () => [x.title, `${t.nz.month}${t.comma}${cash(x.sum)}`], own: () => [x.title, t.nz.own] })[x.key](), label = (x) => ({ weigh: t.nz.log, sizes: t.nz.log, bill: t.markPaid, payday: t.nz.open, session: t.nz.open })[x.key] || t.nz.done;
+  const list = app.notices(), own = app.store.plans.remind?.list || [], words = (x) => ({ weigh: () => [t.nz.weigh, t.nz.weighT], sizes: () => [t.nz.sizes, t.nz.sizesT], bill: () => [x.one || t.billsOne, `${cash(x.sum)}${t.comma}${x.late ? t.billLate(dShort(x.due)) : t.billDue(dShort(x.due))}`], task: () => [x.title, x.topic?.name], once: () => [x.title, x.late ? t.overdue(dShort(x.due)) : t.until(dShort(x.due))], payday: () => [t.nz.payday, x.opened == null ? t.nz.paydayT(cash(Math.round(x.save * 2) / 2)) : x.opened > 0 ? t.nz.openedT(cash(x.opened)) : t.nz.closedT], session: () => [x.title, `${t.nz.month}${t.comma}${cash(x.sum)}`], own: () => [x.title, t.nz.own] })[x.key](), label = (x) => ({ weigh: t.nz.log, sizes: t.nz.log, bill: t.markPaid, payday: t.nz.open, session: t.nz.open })[x.key] || t.nz.done;
   openDialog(`<div class="bell"><h2>${t.nz.title}</h2>${list.length ? `<ul class="notes">${list.map((x) => { const [a, b] = words(x); return `<li ${x.topic ? hue(x.topic) : `data-t="${{ money: 6, heart: 1, sport: 1 }[x.icon] || 2}"`}>${badge(x.icon, 100)}<div><b dir="auto">${esc(a)}</b><small dir="auto">${esc(b)}</small></div><button type="button" class="line small" data-do="${x.act}" ${x.task ? `data-id="${esc(x.task)}"` : ''} ${x.remind ? `data-id="${esc(x.remind)}"` : ''} data-bell="1">${label(x)}</button>${iconButton('cross', `${t.nz.hide}: ${a}`, `data-do="notice-hide" data-key="${esc(x.id)}"`)}</li>`; }).join('')}</ul>` : `<p class="muted">${t.nz.none}</p>`}
     ${own.length ? `<h3>${t.nz.mine}</h3><ul class="notes own-n">${own.map((r) => `<li><div><b dir="auto">${esc(r.title)}</b><small>${r.every === 'week' ? `${t.nz.week}${t.comma}${t.wd[r.day]}` : t.monthly(r.dom)}</small></div>${iconButton('remove', `${t.remove}: ${r.title}`, `data-do="remind-drop" data-id="${esc(r.id)}"`)}</li>`).join('')}</ul>` : ''}
     ${adding ? `<form id="form" novalidate><div class="field"><label for="r-title">${t.nz.what}</label><input id="r-title" dir="auto" maxlength="80" data-first></div><div class="pair"><div class="field"><label for="r-every">${t.nz.when}</label><select id="r-every"><option value="week">${t.nz.week}</option><option value="month">${t.nz.monthly}</option></select></div><div class="field" id="r-w"><label for="r-day">${t.nz.day}</label><select id="r-day">${[5, 6, 0, 1, 2, 3, 4].map((d) => `<option value="${d}">${t.wd[d]}</option>`).join('')}</select></div><div class="field" id="r-m" hidden><label for="r-dom">${t.nz.dom}</label><input id="r-dom" type="number" inputmode="numeric" min="1" max="31" value="1"></div></div><p class="error" id="form-error" role="alert"></p>${buttons()}</form>` : `<div class="actions"><button type="button" class="main" data-do="close" data-first>${t.close}</button><button type="button" class="line" id="r-new">${t.nz.add}</button></div>`}</div>`, t.nz.title);
@@ -252,16 +252,16 @@ export function extraForm(app, task) {
 }
 /* ---- the recap that greets the first visit after a week, a month or a year ends ---- */
 export function recapForm(app, queue, then = () => {}) {
-  const [[kind, day], ...rest] = queue, { life, book } = app, r = life.recap(book, kind, day), diff = r.was == null || r.avg == null ? null : r.avg - r.was, live = r.to === app.now && kind === 'week', gift = life.period(kind, day).to < app.now ? life.reward(book, kind, day) : null; if (gift?.taken) gift.won = true;
+  const [[kind, day], ...rest] = queue, { life, book } = app, r = life.recap(book, kind, day), diff = r.was == null || r.avg == null ? null : r.avg - r.was, live = r.to === app.now && kind === 'week';
   const land = sample(r.avg || 0), title = live ? t.recapNow : kind === 'week' ? t.recapWeek : kind === 'month' ? t.recapMonth(dMonth(r.from).split(' ').slice(0, -1).join(' ')) : t.recapYear(r.from.slice(0, 4));
   const cells = kind === 'week' ? `<ol class="rc-days">${range(r.from, plus(r.from, 6)).map((d) => `<li data-t="${WEEK_TINT[weekday(d)]}">${bloom(d > r.to ? null : book.day(d))}<b>${d > r.to ? '' : book.day(d) ?? ''}</b><span>${t.wdShort[weekday(d)]}</span></li>`).join('')}</ol>` : kind === 'month' ? `<div class="rc-month">${range(r.from, r.to).map((d) => `<i ${tone(book.day(d))} class="heat" ${tip(`${dShort(d)}: ${book.day(d) ?? 0}%`)}>${toDate(d).getDate()}</i>`).join('')}</div>${heatKey()}`
     : `<ol class="rc-days yr">${Array.from({ length: 12 }, (_, m) => { const v = r.days.filter((d) => toDate(d).getMonth() === m).map((d) => book.day(d)), a = v.length ? Math.round(v.reduce((x, y) => x + y, 0) / v.length) : null; return `<li>${bloom(a)}<b>${a ?? ''}</b><span>${m + 1}</span></li>`; }).join('')}</ol>`;
   const stat = (v, l, ic) => `<li>${badge(ic, 100)}<b><bdi>${v}</bdi></b><span>${l}</span></li>`, strong = r.topics[0], weak = r.topics.at(-1);
   openDialog(`<div class="recap" data-kind="${kind}">${world(r.avg || 0, land, `<div class="when"><h1>${title}</h1><p>${dShort(r.from)} – ${dShort(r.to)}</p><p class="msg">${diff == null ? t.rFirst : diff > 0 ? t.rUp(diff) : diff < 0 ? t.rDown(-diff) : t.rSame}</p></div><div class="score" dir="ltr">${r.avg ?? 0}<small>%</small></div>`)}${cells}
-    ${gift ? `<div class="due"><p><b>${gift.won ? t.wonTitle[kind] : t.lostTitle}</b> <span>${gift.taken ? t.claimed(cash(gift.amount)) : gift.won ? t.wonText : (gift.pct >= 80 ? t.chanceGap(REWARD - gift.pct) : t.recapNext)}</span></p>${gift.won && !gift.taken && gift.amount > 0 ? `<button type="button" class="main small" id="rc-claim">${t.claim(cash(gift.amount))}</button>` : ''}</div>` : ''}<ul class="rc-stats">${stat(num(r.done), t.rTasks, 'star')}${stat(r.green, t.rGreen, 'leaf')}${r.pages ? stat(num(r.pages), t.rPagesR, 'read') : ''}${r.minutes ? stat(num(r.minutes), t.rMin, 'sport') : ''}${r.saved ? stat(cash(r.saved), t.rSaved, 'money') : ''}${r.kg == null ? (r.spent ? stat(cash(r.spent), t.rSpent, 'money') : '') : stat(`${r.kg > 0 ? '+' : r.kg < 0 ? '−' : ''}${Math.abs(r.kg)} ${t.kg}`, t.rKg, 'heart')}</ul>
+    <ul class="rc-stats">${stat(num(r.done), t.rTasks, 'star')}${stat(r.green, t.rGreen, 'leaf')}${r.pages ? stat(num(r.pages), t.rPagesR, 'read') : ''}${r.minutes ? stat(num(r.minutes), t.rMin, 'sport') : ''}${r.saved ? stat(cash(r.saved), t.rSaved, 'money') : ''}${r.kg == null ? (r.spent ? stat(cash(r.spent), t.rSpent, 'money') : '') : stat(`${r.kg > 0 ? '+' : r.kg < 0 ? '−' : ''}${Math.abs(r.kg)} ${t.kg}`, t.rKg, 'heart')}</ul>
     <div class="rc-two">${r.best ? `<p>${bloom(book.day(r.best))}<span>${t.rBest}<b>${dShort(r.best)}${t.comma}${book.day(r.best)}%</b></span></p>` : ''}${strong ? `<p>${badge(strong.p.icon, strong.avg)}<span>${t.rStrong}<b>${esc(strong.p.name)}${t.comma}${strong.avg}%</b></span></p>` : ''}${weak && weak !== strong ? `<p>${badge(weak.p.icon, weak.avg)}<span>${t.rFocus}<b>${esc(weak.p.name)}${t.comma}${weak.avg}%</b></span></p>` : ''}</div>
     <div class="actions"><button type="button" class="main" id="rc-go" data-first>${rest.length ? t.rNext : live ? t.close : t.rGo}</button></div></div>`, title);
-  $('dialog').scrollTop = 0; if ($('rc-claim')) $('rc-claim').onclick = (e) => { app.claim(kind, day); e.target.previousElementSibling.lastElementChild.textContent = t.claimed(cash(gift.amount)); e.target.remove(); $('rc-go').focus(); };
+  $('dialog').scrollTop = 0;
   $('rc-go').onclick = () => { then([kind, day]); if (rest.length) recapForm(app, rest, then); else closeDialog(); };
   $('dialog').addEventListener('close', () => then([kind, day]), { once: true });
 }

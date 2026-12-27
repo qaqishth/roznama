@@ -1,6 +1,6 @@
-import { more } from './words.js?v=22494b868a';
+import { more } from './words.js?v=40b5ba8b5a';
 const ar = {
-  app: 'روزنامة', today: 'اليوم', topics: 'المواضيع', progress: 'تقدمي', settings: 'الإعدادات', sections: 'الأقسام',
+  app: 'روزنامة', appA: 'روز', appB: 'نامة', today: 'اليوم', topics: 'المواضيع', progress: 'تقدمي', settings: 'الإعدادات', sections: 'الأقسام',
   prevDay: 'اليوم السابق', nextDay: 'اليوم التالي', backToday: 'رجوع لليوم', dayScore: 'سكور اليوم',
   allDone: 'يومك كامل، كل المهام خلصت', leftToday: (n) => `باقي ${count(n, 'مهمة وحدة', 'مهمتين', 'مهام', 'مهمة')} لليوم`, betterBy: (n) => `أعلى من مبارح بـ${n} نقطة`, emptyTopics: (n) => `${count(n, 'موضوع واحد', 'موضوعين', 'مواضيع', 'موضوع')} بدون مهمة لليوم`,
   greenRun: (n) => `${count(n, 'يوم', 'يومين', 'أيام', 'يوم')} قوية ورا بعض`,
@@ -33,7 +33,7 @@ const ar = {
 };
 const s = (n, w, many = `${w}s`) => `${n} ${n === 1 ? w : many}`;
 const en = {
-  app: 'Roznama', today: 'Today', topics: 'Topics', progress: 'Progress', settings: 'Settings', sections: 'Sections',
+  app: 'Roznama', appA: 'Roz', appB: 'nama', today: 'Today', topics: 'Topics', progress: 'Progress', settings: 'Settings', sections: 'Sections',
   prevDay: 'Previous day', nextDay: 'Next day', backToday: 'Back to today', dayScore: 'Day score',
   allDone: 'A full day. Every task is done', leftToday: (n) => `${s(n, 'task')} left today`, betterBy: (n) => `${s(n, 'point')} above yesterday`, emptyTopics: (n) => `${s(n, 'topic')} without a task today`, greenRun: (n) => `${s(n, 'strong day')} in a row`,
   noTaskToday: 'Add at least one task, this topic counts as zero until then', noTaskThen: 'No tasks that day', allX: 'Every task has an X, so this topic counts as zero', noTopicsThen: 'No topics that day',

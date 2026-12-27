@@ -1,5 +1,5 @@
-import { t, lang } from './i18n.js?v=22494b868a';
-import { band } from './score.js?v=22494b868a';
+import { t, lang } from './i18n.js?v=40b5ba8b5a';
+import { band } from './score.js?v=40b5ba8b5a';
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 export const $ = (id) => document.getElementById(id);
 const paths = {
@@ -33,7 +33,7 @@ export const dayIcon = (day) => `<svg class="ic day-ic" viewBox="0 0 24 24" aria
 export const iconButton = (name, label, attrs, cls = '') => `<button type="button" class="icon ${cls}" aria-label="${esc(label)}" title="${esc(label)}" ${attrs}>${icon(name)}</button>`;
 /* The mark: a flower with a petal for each day of the week; the petals colour in with the day. */
 const petalAt = (i) => `<path d="M20 17.500C14.600 14 13.600 7 20 2.500C26.400 7 25.400 14 20 17.500Z" transform="rotate(${((i * 360) / 7).toFixed(2)} 20 20)" class="pt" ${`data-t="${[1, 4, 2, 8, 5, 3, 6][i]}"`}`;
-export const logo = (p = 80) => `<span class="logo"><svg viewBox="0 0 40 40" aria-hidden="true">${[0, 1, 2, 3, 4, 5, 6].map((i) => `${petalAt(i)} style="--on:${(p / 100) * 7 >= i + 0.5 ? 1 : 0}"/>`).join('')}<circle cx="20" cy="20" r="3.400" class="pc"/></svg><b>${t.app}</b></span>`;
+export const logo = (p = 80) => `<span class="logo"><svg viewBox="0 0 40 40" aria-hidden="true">${[0, 1, 2, 3, 4, 5, 6].map((i) => `${petalAt(i)} style="--on:${(p / 100) * 7 >= i + 0.5 ? 1 : 0}"/>`).join('')}<circle cx="20" cy="20" r="3.400" class="pc"/></svg><b><i>${t.appA}</i><i>${t.appB}</i></b></span>`;
 export const ring = (p, inner = '', cls = '') => `<span class="ring ${cls}" ${tone(p)}><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19"/><circle class="v" cx="22" cy="22" r="19" stroke-dasharray="${((p || 0) * 1.1938).toFixed(1)} 200"/></svg><b dir="ltr">${inner}</b></span>`;
 export const meter = (p, cls = '') => `<div class="meter ${cls}" aria-hidden="true"><i ${tone(p)} style="width:${p}%"></i></div>`;
 

@@ -1,18 +1,18 @@
-import { t, cash, lang, local, setLang, dLong } from './i18n.js?v=22494b868a';
-import { plus, today } from './dates.js?v=22494b868a';
-import { Book, band, endRun, isFinished, lastRun, planToday, sendBack } from './score.js?v=22494b868a';
-import { finish, store } from './setup.js?v=22494b868a';
-import { actions as guideActions, add as guideAdd, guideView, setOff, tour } from './guide.js?v=22494b868a';
-import { Life } from './life.js?v=22494b868a';
-import { notices } from './notices.js?v=22494b868a';
-import { $, burst, dayIcon, esc, floatUp, glide, icon, logo, roll, toast, tone } from './ui.js?v=22494b868a';
-import { bellForm, lineForm, projItemForm, moneyFlatForm, payForm, sizesForm, wishForm, billForm, bookForm, bulkForm, extraForm, mealsForm, recapForm, closeDialog, detailsForm, goalForm, logForm, openDialog, planForm, restoreFocus, taskForm, topicForm, weighForm, yearForm } from './forms.js?v=22494b868a';
-import { newId } from './store.js?v=22494b868a';
-import { enableDrag } from './drag.js?v=22494b868a';
-import { dayView, tick } from './views/day.js?v=22494b868a';
-import { topicsView } from './views/topics.js?v=22494b868a';
-import { progressView, tell } from './views/progress.js?v=22494b868a';
-import { gateView, profileView, tools } from './views/other.js?v=22494b868a';
+import { t, cash, lang, local, setLang, dLong } from './i18n.js?v=40b5ba8b5a';
+import { plus, today } from './dates.js?v=40b5ba8b5a';
+import { Book, band, endRun, isFinished, lastRun, planToday, sendBack } from './score.js?v=40b5ba8b5a';
+import { finish, store } from './setup.js?v=40b5ba8b5a';
+import { actions as guideActions, add as guideAdd, guideView, setOff, tour } from './guide.js?v=40b5ba8b5a';
+import { Life } from './life.js?v=40b5ba8b5a';
+import { notices } from './notices.js?v=40b5ba8b5a';
+import { $, burst, dayIcon, esc, floatUp, glide, icon, logo, roll, toast, tone } from './ui.js?v=40b5ba8b5a';
+import { bellForm, lineForm, projItemForm, moneyFlatForm, payForm, sizesForm, wishForm, billForm, bookForm, bulkForm, extraForm, mealsForm, recapForm, closeDialog, detailsForm, goalForm, logForm, openDialog, planForm, restoreFocus, taskForm, topicForm, weighForm, yearForm } from './forms.js?v=40b5ba8b5a';
+import { newId } from './store.js?v=40b5ba8b5a';
+import { enableDrag } from './drag.js?v=40b5ba8b5a';
+import { dayView, tick } from './views/day.js?v=40b5ba8b5a';
+import { topicsView } from './views/topics.js?v=40b5ba8b5a';
+import { progressView, tell } from './views/progress.js?v=40b5ba8b5a';
+import { gateView, profileView, tools } from './views/other.js?v=40b5ba8b5a';
 
 const GATES = ['signin', 'signup', 'forgot', 'sent', 'full', 'confirm'], PAGES = ['today', 'topics', 'progress', 'profile'];
 const app = {
@@ -24,8 +24,6 @@ const app = {
   state: (x, next) => setState(x, next), entry: (x) => entry(x),
   /* one payment of something that is paid bit by bit */
   payWish(w, amount) { const next = { ...w, pays: [...(w.pays || []), { day: app.now, amount }] }; store.put('wishes', next); burst(document.querySelector('.shop-c, .pig-c, .world')); toast(t.paidOne(cash(amount), w.name), () => store.put('wishes', w)); },
-  /* a reward is written down with its amount when it is taken, so later edits never change it */
-  claim(kind, day) { const r = app.life.reward(app.book, kind, day); if (!r?.won || r.taken || !(r.amount > 0)) return; const { won, from, ...keep } = r; store.put('rewards', { ...keep, day: app.now }); burst(document.querySelector('.shop-c, .recap .world, .world'), true); toast(t.claimed(cash(r.amount))); },
   /* sheets that stay open while data changes ask for fresh figures */
   notices: () => notices(app.life, app.book, store.prefs),
   refresh() { figures(); }, touch: (id) => { touched = { id, x: 50, y: 50 }; },
@@ -143,7 +141,7 @@ const actions = {
   'notice-hide': (e) => { const old = Object.entries(store.prefs.hid || {}).slice(-80); store.setPref('hid', { ...Object.fromEntries(old), [e.dataset.key]: 1 }); bellForm(app); },
   'notice-done': (e) => { app.day = app.now; setState(app.task(e.dataset.id), 'done'); app.refresh(); bellForm(app); }, 'open-money': () => { closeDialog(); app.page = 'progress'; app.tab = 'money'; draw(); scrollTo(0, 0); },
   'remind-done': (e) => { const p = store.plans.remind; store.put('plans', { ...p, list: p.list.map((r) => (r.id === e.dataset.id ? { ...r, done: app.now } : r)) }); app.refresh(); bellForm(app); }, 'remind-drop': (e) => { const p = store.plans.remind; store.put('plans', { ...p, list: p.list.filter((r) => r.id !== e.dataset.id) }); app.refresh(); bellForm(app); }, 'proj-item': (e) => projItemForm(app, +e.dataset.i, +e.dataset.item, +e.dataset.got), 'new-goal': () => goalForm(app), 'edit-goal': (e) => goalForm(app, e.dataset.id), tab: (e) => { app.tab = e.dataset.tab; draw(); },
-  'edit-wish': (e) => wishForm(app, e.dataset.id), claim: (e) => app.claim(e.dataset.kind, e.dataset.day), treat: (e) => store.setPref('treat', +e.dataset.n),
+  'edit-wish': (e) => wishForm(app, e.dataset.id),
   sizes: () => sizesForm(app), pay: (e) => { const w = store.wishes[e.dataset.id], n = app.life.next(w); if (w.debt || w.rest || w.step) return payForm(app, w); if (!app.life.canPay(app.book, w)) return; app.payWish(w, n, e); },
   buy: (e) => { const w = store.wishes[e.dataset.id]; if (w.price > app.life.purse(app.book).have) return; const r = e.getBoundingClientRect(); floatUp(r.left + r.width / 2, r.top, `-${w.price}`); store.put('wishes', { ...w, bought: { day: app.now, amount: w.price } }); burst(document.querySelector('.shop-c')); toast(t.boughtDone(w.name), () => store.put('wishes', w)); },
   'drop-wish': (e) => { const w = store.wishes[e.dataset.id]; store.drop('wishes', w.id); toast(t.removed(w.name), () => store.put('wishes', w)); },
