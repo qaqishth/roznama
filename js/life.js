@@ -1,12 +1,14 @@
 // Calculations behind the built-in topics: calories and weight, salary and spending, books, goals, medals.
 // No DOM here. Health figures are estimates (Mifflin-St Jeor, 7700 kcal per kg), kept inside safe limits.
-import { iso, plus, range, toDate, weekday, weekStart } from './dates.js?v=178c550f52';
-import { mean } from './score.js?v=178c550f52';
-import { PRAYERS } from './core.js?v=178c550f52';
+import { iso, plus, range, toDate, weekday, weekStart } from './dates.js?v=d17591ce61';
+import { mean } from './score.js?v=d17591ce61';
+import { PRAYERS } from './core.js?v=d17591ce61';
 
 const KCAL_PER_KG = 7700, ACTIVITY = { low: 1.2, mid: 1.375, high: 1.55 };
 /** centimetres lost for each kilo, roughly */
-export const CM = { waist: 1, hips: 0.8, chest: 0.7, thigh: 0.5, arm: 0.25 };
+export const CM = { waist: 0.9, belly: 1.05, hips: 0.9, chest: 0.7, thigh: 0.53, arm: 0.24, calf: 0.18 };
+/** real weeks fall a little short of the arithmetic: the body burns less as it gets lighter, and portions are never exact */
+const REAL = 0.85;
 /** the average a week, a month or a year needs to earn a reward */
 export const REWARD = 95;
 export const LOWEST = { f: 1200, m: 1500 };       // daily calories the plan never goes under
@@ -14,8 +16,8 @@ export function healthPlan(p, kg = p?.weight) {
   if (!p?.height || !kg || !p.age) return null;
   const bmr = 10 * kg + 6.25 * p.height - 5 * p.age + (p.sex === 'm' ? 5 : -161), need = Math.round(bmr * ACTIVITY[p.activity || 'low']);
   const bmi = kg / (p.height / 100) ** 2, losing = p.age >= 18 && p.goal < kg && bmi >= 18.5, floor = LOWEST[p.sex === 'm' ? 'm' : 'f'];
-  const wanted = losing ? need - (p.pace * KCAL_PER_KG) / 7 : need, limit = Math.round(Math.max(wanted, Math.min(need, floor)) / 10) * 10;
-  return { need, limit, floor, protein: Math.round((kg * 1.2) / 5) * 5, losing, slowed: losing && wanted < floor, month: Math.max(0, ((need - limit) * 30) / KCAL_PER_KG) };
+  const wanted = losing ? need - (p.pace * KCAL_PER_KG) / 7 : need, limit = losing && p.kcal ? Math.min(need, Math.max(floor, p.kcal)) : Math.round(Math.max(wanted, Math.min(need, floor)) / 10) * 10; // a figure chosen by hand still never goes under the floor
+  return { need, limit, floor, protein: p.protein || Math.round((kg * 1.2) / 5) * 5, losing, slowed: losing && !p.kcal && wanted < floor, month: Math.max(0, ((need - limit) * 30) / KCAL_PER_KG) };
 }
 /** a target weight below the healthy range is never accepted */
 export const lowestWeight = (height) => Math.ceil(18.5 * (height / 100) ** 2);
@@ -36,15 +38,15 @@ export class Life {
   health(day = this.now) { return this.keep(`h${day}`, () => healthPlan(this.plan('health', day), this.weightOn(day))); }
   /** walking may be counted in steps: about a hundred of them make a minute */
   minutes(id, n) { const target = this.s.tasks[id]?.sched?.at(-1)?.target; return id === 'walk' && target >= 1000 ? Math.round(n / 100) : n; }
-  moved(day) { return this.value('train', day) + this.minutes('walk', this.value('walk', day)); }
+  moved(day) { return this.value('train', day) + this.value('cardio', day) + this.minutes('walk', this.value('walk', day)); }
   /** extra calories from the day's workout (about 6 MET) and walk (about 3.5 MET), resting part removed */
-  burned(day) { return Math.round((((this.weightOn(day) || 0) * (5 * this.value('train', day) + 2.5 * this.minutes('walk', this.value('walk', day)))) / 60)); }
+  burned(day) { return Math.round((((this.weightOn(day) || 0) * (5 * (this.value('train', day) + this.value('cardio', day)) + 2.5 * this.minutes('walk', this.value('walk', day)))) / 60)); }
   /** the same for the planned workouts and steps, at 80% kept: used until there are days to look at */
-  burnPlan() { const kg = this.weightOn(this.now) || 0, s = (id) => this.s.tasks[id]?.sched?.at(-1), a = s('train'), b = s('walk'), share = (x) => (x?.kind === 'day' ? 1 : x?.kind === 'week' ? x.days.length / 7 : 0); return Math.round(((kg * (5 * (a?.target || 0) * share(a) + 2.5 * this.minutes('walk', b?.target || 0) * share(b))) / 60) * 0.8); }
+  burnPlan() { const kg = this.weightOn(this.now) || 0, s = (id) => this.s.tasks[id]?.sched?.at(-1), a = s('train'), c = s('cardio'), b = s('walk'), share = (x) => (x?.kind === 'day' ? 1 : x?.kind === 'week' ? x.days.length / 7 : 0); return Math.round(((kg * (5 * ((a?.target || 0) * share(a) + (c?.target || 0) * share(c)) + 2.5 * this.minutes('walk', b?.target || 0) * share(b))) / 60) * 0.8); }
   outlook() {
     const h = this.health(); if (!h) return null;
     const days = range(plus(this.now, -14), plus(this.now, -1)), ate = days.map((d) => this.value('calories', d)).filter(Boolean), known = days.filter((d) => Object.keys(this.s.days[d] || {}).some((k) => !k.startsWith('off:'))), burn = known.length >= 5 ? mean(known.map((d) => this.burned(d))) || 0 : this.burnPlan(), eaten = ate.length >= 3 ? mean(ate) : null;
-    const per = (n) => +(((h.need - n + burn) * 30) / KCAL_PER_KG).toFixed(1), kg = this.weightOn(this.now), goal = this.plan('health').goal;
+    const per = (n) => +(((h.need - n + burn) * 30 * REAL) / KCAL_PER_KG).toFixed(1), kg = this.weightOn(this.now), goal = this.plan('health').goal;
     const month = per(Math.max(eaten ?? h.limit, h.floor)), left = +(kg - goal).toFixed(1);
     return { ...h, burn, eaten, month, kg, goal, left, start: this.plan('health').weight, low: eaten != null && eaten < h.floor, eta: month > 0.1 && left > 0 && h.losing ? plus(this.base, Math.round((left / month) * 30)) : null };
   }
@@ -185,16 +187,19 @@ export class Life {
   /* past months, this one, then a few steps along the same road as the monthly table, the last one always being the goal */
   figures(book) {
     const o = this.outlook(); if (!o) return null;
-    const p = this.plan('health'), ids = ['calories', 'protein', 'water', 'train', 'walk'], first = Object.keys(this.s.days).sort()[0] || this.now, start = this.s.plans?.start?.day > first ? this.s.plans.start.day : first, d = toDate(this.now), out = [], bmi = (kg) => kg / (p.height / 100) ** 2;
+    const p = this.plan('health'), ids = ['calories', 'protein', 'water', 'train', 'cardio', 'walk'], first = Object.keys(this.s.days).sort()[0] || this.now, start = this.s.plans?.start?.day > first ? this.s.plans.start.day : first, d = toDate(this.now), out = [], bmi = (kg) => kg / (p.height / 100) ** 2;
     for (let i = -2; i <= 0; i++) {
       const from = iso(new Date(d.getFullYear(), d.getMonth() + i, 1, 12)), to = iso(new Date(d.getFullYear(), d.getMonth() + i + 1, 0, 12)); if (i && to < start) continue;
       const days = range(from < start ? start : from, to), kept = days.filter((x) => x <= this.now).reduce((a, x) => a + (this.kept(book, ids, x, x) || 0), 0) / Math.max(1, days.length), kg = i < 0 ? this.weightOn(to) : o.kg;
-      out.push({ i, from, kg, fill: Math.round(kept), bmi: bmi(kg), goal: false });
+      out.push({ i, from, kg, fill: Math.round(kept), bmi: bmi(kg), goal: false, cm: this.shape(i < 0 ? to : this.now) });
     }
     const road = this.months(), n = Math.min(4, road.length), steps = [...new Set(Array.from({ length: n }, (_, k) => Math.round(((k + 1) * road.length) / n) - 1))];
-    for (const k of steps) out.push({ i: k + 1, from: road[k].end, kg: road[k].kg, fill: 0, bmi: bmi(road[k].kg), goal: road[k].goal });
+    for (const k of steps) out.push({ i: k + 1, from: road[k].end, kg: road[k].kg, fill: 0, bmi: bmi(road[k].kg), goal: road[k].goal, cm: this.shape(this.now, o.kg - road[k].kg) });
     return { list: out, height: p.height, sex: p.sex, age: p.age, ...o };
   }
+
+  /** the measured body on a day, or after losing some kilos; null until it was measured */
+  shape(day, lost = 0) { const all = this.sizes(), seen = all.filter((x) => x.id <= day), out = {}; for (const k of Object.keys(CM)) { const v = (seen.filter((x) => x[k]).at(-1) || all.find((x) => x[k]))?.[k]; if (v) out[k] = v - lost * CM[k]; } return out.hips && out.waist ? out : null; }
 
   /* ---- body measurements: the last ones written, and what each month is expected to change ---- */
   sizes() { return Object.values(this.s.sizes || {}).sort((a, b) => (a.id < b.id ? -1 : 1)); }
@@ -213,7 +218,7 @@ export class Life {
    */
   coach(book, hour = new Date().getHours()) {
     const day = this.now, winter = [9, 10, 11, 0, 1, 2].includes(toDate(day).getMonth()), from = { wake: 4, fajr: 5, dhuhr: 12, asr: 15, maghrib: winter ? 17 : 20, isha: winter ? 18 : 21, bed: 21, spend: 20, calories: 20, protein: 20, extra: 99 }, until = { wake: 10 };
-    const at = (id) => { const x = book.tasks.find((q) => q.id === id), a = x && book.at(x, day); return a ? { x, a, left: !a.x && !a.out && a.done < 1 } : null; }, now = (x) => hour >= (from[x.id] ?? 0) && hour < (until[x.id] ?? 24), rows = book.active(day).map((p) => ({ p, all: book.of(p.id).map((x) => ({ x, a: book.at(x, day) })).filter((q) => q.a && !q.a.out) })), open = rows.flatMap((r) => r.all.filter((q) => !q.a.x && q.a.done < 1).map((q) => ({ ...q, p: r.p }))), done = rows.reduce((n, r) => n + r.all.filter((q) => q.a.done >= 1).length, 0);
+    const at = (id) => { const x = book.tasks.find((q) => q.id === id), a = x && book.at(x, day); return a ? { x, a, left: !a.x && !a.out && a.done < 1 } : null; }, now = (x) => hour >= (x.at ?? from[x.id] ?? 0) && hour < (x.till ?? until[x.id] ?? 24), rows = book.active(day).map((p) => ({ p, all: book.of(p.id).map((x) => ({ x, a: book.at(x, day) })).filter((q) => q.a && !q.a.out) })), open = rows.flatMap((r) => r.all.filter((q) => !q.a.x && q.a.done < 1).map((q) => ({ ...q, p: r.p }))), done = rows.reduce((n, r) => n + r.all.filter((q) => q.a.done >= 1).length, 0);
     if (!rows.some((r) => r.all.length)) return null; if (!open.length) return { key: 'all' };
     const bills = open.filter((q) => q.a.bill && day >= q.a.bill); if (bills.length) return { key: 'bills', topic: bills[0].p, n: bills.length, sum: bills.reduce((a, q) => a + q.a.amount, 0) };
     const bed = at('bed'); if (bed?.left && hour >= from.bed) return { key: 'bed', topic: book.topics.find((p) => p.id === bed.x.topic) };
@@ -244,7 +249,7 @@ export class Life {
   habit(book, tasks, span = 'month') { const v = []; for (const d of range(this.since(span), this.now)) for (const t of tasks) { const a = book.at(t, d); if (a && !a.out && !a.bonus && (span === 'day' || d < this.now || a.done >= 1)) v.push(a.done * 100); } return mean(v); }
   /** the four things the health page follows, 0-100 for one day; null when nothing was asked that day */
   vital(book, day) {
-    const at = (id) => { const x = book.tasks.find((q) => q.id === id); return x ? book.at(x, day) : null; }, pct = (a) => (a && !a.out ? Math.round(a.done * 100) : null), move = [at('train'), at('walk')].filter((a) => a && !a.out), kcal = at('calories');
+    const at = (id) => { const x = book.tasks.find((q) => q.id === id); return x ? book.at(x, day) : null; }, pct = (a) => (a && !a.out ? Math.round(a.done * 100) : null), move = [at('train'), at('cardio'), at('walk')].filter((a) => a && !a.out), kcal = at('calories');
     return { calories: kcal ? { p: kcal.logged ? pct(kcal) : 0, v: this.value('calories', day), over: !!kcal.over, logged: !!kcal.logged } : null, protein: at('protein') && { p: pct(at('protein')), v: this.value('protein', day) }, water: at('water') && { p: pct(at('water')), v: this.value('water', day), goal: at('water').plan?.target }, move: move.length ? { p: Math.round((move.reduce((a, x) => a + x.done, 0) / move.length) * 100), v: this.moved(day), goal: move.reduce((a, x) => a + (x.plan?.target >= 1000 ? x.plan.target / 100 : x.plan?.target || 0), 0) } : null };
   }
   /** encouraging facts: how far the weight came, the run inside the calories, movement this month */
@@ -323,7 +328,7 @@ export class Life {
     if (g.kind === 'weight') {
       if (span === 'year') return whole;
       if (span === 'day') { const k = kept(); return { ...whole, ...k, need: 100, pct: Math.round(k.have), part: 'kept' }; }
-      const o = whole.body, was = this.weightOn(plus(win.from, -1)) ?? o.start, have = Math.max(0, +(was - o.kg).toFixed(1)), need = +Math.min(this.health().month, Math.max(0, was - o.goal)).toFixed(1); return { ...whole, have, need, pct: pct(have, need), part: 'lost' };
+      const o = whole.body, was = this.weightOn(plus(win.from, -1)) ?? o.start, have = Math.max(0, +(was - o.kg).toFixed(1)), need = +Math.min(whole.body.month || this.health().month, Math.max(0, was - o.goal)).toFixed(1); return { ...whole, have, need, pct: pct(have, need), part: 'lost' };
     }
     if (g.kind === 'book') { if (span === 'year') return whole; const need = Math.max(1, Math.ceil(whole.books.total / (span === 'day' ? 365 : 12))), have = range(win.from, now).reduce((a, d) => a + this.value('pages', d), 0); return { ...whole, have, need, pct: pct(have, need), part: 'pages' }; }
     const p = this.window(g.period), even = (g.target * range(from, win.to).length) / range(p.from, p.to).length, raw = g.period === span ? g.target : even, need = g.kind === 'save' ? Math.ceil(raw * 2) / 2 : Math.ceil(raw);

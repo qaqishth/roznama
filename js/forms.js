@@ -1,14 +1,14 @@
 // The three dialogs: task, topic, and adding a whole list from text.
-import { t, cash, dLong, dMonth, dShort, local, num } from './i18n.js?v=178c550f52';
-import { plus, range, toDate, weekday } from './dates.js?v=178c550f52';
-import { $, badge, bloom, esc, WEEK_TINT, icon, ICONS, iconButton, heatKey, ring, tip, toast, tintOf, TINTS, tone } from './ui.js?v=178c550f52';
-import { sample, world } from './world.js?v=178c550f52';
-import { CATEGORIES } from './core.js?v=178c550f52';
-import { CM, healthPlan, LOWEST, REWARD, lowestWeight } from './life.js?v=178c550f52';
-import { newId } from './store.js?v=178c550f52';
-import { band, isFinished, isLive, lastRun, planToday, reschedule, scheduleOn, sendBack } from './score.js?v=178c550f52';
-import { norm, parseBulk } from './bulk.js?v=178c550f52';
-import { describe } from './views/topics.js?v=178c550f52';
+import { t, cash, dLong, dMonth, dShort, local, num } from './i18n.js?v=d17591ce61';
+import { plus, range, toDate, weekday } from './dates.js?v=d17591ce61';
+import { $, badge, bloom, esc, WEEK_TINT, icon, ICONS, iconButton, heatKey, ring, tip, toast, tintOf, TINTS, tone, hue } from './ui.js?v=d17591ce61';
+import { sample, world } from './world.js?v=d17591ce61';
+import { CATEGORIES } from './core.js?v=d17591ce61';
+import { CM, healthPlan, LOWEST, REWARD, lowestWeight } from './life.js?v=d17591ce61';
+import { newId } from './store.js?v=d17591ce61';
+import { band, isFinished, isLive, lastRun, planToday, reschedule, scheduleOn, sendBack } from './score.js?v=d17591ce61';
+import { norm, parseBulk } from './bulk.js?v=d17591ce61';
+import { describe } from './views/topics.js?v=d17591ce61';
 
 let opener;
 export function openDialog(html, label) {
@@ -114,10 +114,10 @@ const choice = (name, label, options, current) => `<fieldset><legend>${label}</l
 export function planForm(app, kind) { ({ health: healthForm, money: moneyForm, book: bookForm })[kind](app); }
 function healthForm(app) {
   const { store, life } = app, p = life.plan('health') || { sex: 'f', activity: 'mid', pace: 0.25 };
-  openDialog(`<form id="form" novalidate><h2>${t.healthPlan}</h2>${choice('sex', t.sex, t.sexes, p.sex)}<div class="pair three">${number('age', t.age, p.age, 'data-first')}${number('height', t.height, p.height)}${number('weight', t.weight, life.weightOn(life.now))}</div>${number('goal', t.goalWeight, p.goal)}${choice('activity', t.activity, t.activities, p.activity)}${choice('pace', t.pace, t.paces, p.pace)}<p class="says" id="says" aria-live="polite"></p><p class="muted">${t.estimate}</p><p class="error" id="form-error" role="alert"></p>${buttons()}</form>`, t.healthPlan);
-  const f = $('form'), read = () => ({ sex: f.querySelector('[name=sex]:checked').value, age: +$('age').value, height: +$('height').value, weight: +$('weight').value, goal: +$('goal').value || +$('weight').value, activity: f.querySelector('[name=activity]:checked').value, pace: +f.querySelector('[name=pace]:checked').value });
+  openDialog(`<form id="form" novalidate><h2>${t.healthPlan}</h2>${choice('sex', t.sex, t.sexes, p.sex)}<div class="pair three">${number('age', t.age, p.age, 'data-first')}${number('height', t.height, p.height)}${number('weight', t.weight, life.weightOn(life.now))}</div>${number('goal', t.goalWeight, p.goal)}${choice('activity', t.activity, t.activities, p.activity)}${choice('pace', t.pace, t.paces, p.pace)}<div class="pair">${number('kcal', t.ownKcal, p.kcal, `placeholder="${t.autoN}"`)}${number('prot', t.ownProt, p.protein, `placeholder="${t.autoN}"`)}</div><p class="says" id="says" aria-live="polite"></p><p class="muted">${t.estimate}</p><p class="error" id="form-error" role="alert"></p>${buttons()}</form>`, t.healthPlan);
+  const f = $('form'), read = () => ({ sex: f.querySelector('[name=sex]:checked').value, age: +$('age').value, height: +$('height').value, weight: +$('weight').value, goal: +$('goal').value || +$('weight').value, activity: f.querySelector('[name=activity]:checked').value, pace: +f.querySelector('[name=pace]:checked').value, kcal: Math.round(+$('kcal').value) || undefined, protein: Math.round(+$('prot').value) || undefined });
   const valid = (x) => x.age >= 10 && x.age <= 110 && x.height >= 120 && x.height <= 230 && x.weight >= 30 && x.weight <= 300, low = (x) => x.goal < x.weight && x.goal < lowestWeight(x.height);
-  const show = () => { const x = read(); if (!valid(x)) { $('says').textContent = ''; return; } const h = healthPlan(x); $('says').textContent = low(x) ? t.lowGoal(lowestWeight(x.height)) : [x.age < 18 ? t.minor : '', t.planSays(num(h.limit), num(h.month, 1)), h.slowed ? t.slowed(num(LOWEST[x.sex])) : ''].filter(Boolean).join(' '); };
+  const show = () => { const x = read(); if (!valid(x)) { $('says').textContent = ''; return; } const h = healthPlan(x); $('says').textContent = low(x) ? t.lowGoal(lowestWeight(x.height)) : [x.age < 18 ? t.minor : '', t.planSays(num(h.limit), num(h.month, 1)), h.slowed || x.kcal < LOWEST[x.sex] ? t.slowed(num(LOWEST[x.sex])) : ''].filter(Boolean).join(' '); };
   f.oninput = show; show();
   f.onsubmit = (e) => { e.preventDefault(); const x = read(); if (!valid(x)) return fail('age', t.needBody); if (low(x)) return fail('goal', t.lowGoal(lowestWeight(x.height))); const old = life.plan('health'), kg = x.weight; store.setPlan('health', { ...x, weight: old?.weight ?? kg }); store.put('weights', { id: life.now, kg }); closeDialog(); };
 }
@@ -135,6 +135,16 @@ export function payForm(app, w) {
   openDialog(`<form id="form" novalidate><h2>${esc(w.name)}</h2><p class="muted">${w.debt ? t.buyLeft(cash(left)) : `${t.upTo} <b>${cash(have)}</b>`}</p>${number('much', t.payHow, Math.min(left > 0 ? left : have, w.debt ? plan || left : w.step ? Math.min(life.next(w), have) : have), 'data-first')}<p class="error" id="form-error" role="alert"></p>${buttons(w.debt ? '' : `<button type="button" class="line" id="w-edit">${t.edit}</button>`, t.payIt)}</form>`, w.name);
   if ($('w-edit')) $('w-edit').onclick = () => wishForm(app, w.id);
   $('form').onsubmit = (e) => { e.preventDefault(); const n = Math.round(+$('much').value * 100) / 100, max = w.debt ? left : w.rest ? have : Math.min(left, have); if (!(n > 0)) return fail('much', t.needTarget); if (n > max) return fail('much', t.payMax(cash(max))); closeDialog(); app.payWish(w, n); };
+}
+/** the bell: what is waiting, and reminders of your own */
+export function bellForm(app, adding) {
+  const list = app.notices(), own = app.store.plans.remind?.list || [], words = (x) => ({ weigh: () => [t.nz.weigh, t.nz.weighT], sizes: () => [t.nz.sizes, t.nz.sizesT], bill: () => [x.one || t.billsOne, `${cash(x.sum)}${t.comma}${x.late ? t.billLate(dShort(x.due)) : t.billDue(dShort(x.due))}`], task: () => [x.title, x.topic?.name], once: () => [x.title, x.late ? t.overdue(dShort(x.due)) : t.until(dShort(x.due))], payday: () => [t.nz.payday, t.nz.paydayT(cash(Math.round(x.save * 2) / 2))], session: () => [x.title, `${t.nz.month}${t.comma}${cash(x.sum)}`], own: () => [x.title, t.nz.own] })[x.key](), label = (x) => ({ weigh: t.nz.log, sizes: t.nz.log, bill: t.markPaid, payday: t.nz.open, session: t.nz.open })[x.key] || t.nz.done;
+  openDialog(`<div class="bell"><h2>${t.nz.title}</h2>${list.length ? `<ul class="notes">${list.map((x) => { const [a, b] = words(x); return `<li ${x.topic ? hue(x.topic) : `data-t="${{ money: 6, heart: 1, sport: 1 }[x.icon] || 2}"`}>${badge(x.icon, 100)}<div><b dir="auto">${esc(a)}</b><small dir="auto">${esc(b)}</small></div><button type="button" class="line small" data-do="${x.act}" ${x.task ? `data-id="${esc(x.task)}"` : ''} ${x.remind ? `data-id="${esc(x.remind)}"` : ''} data-bell="1">${label(x)}</button>${iconButton('cross', `${t.nz.hide}: ${a}`, `data-do="notice-hide" data-key="${esc(x.id)}"`)}</li>`; }).join('')}</ul>` : `<p class="muted">${t.nz.none}</p>`}
+    ${own.length ? `<h3>${t.nz.mine}</h3><ul class="notes own-n">${own.map((r) => `<li><div><b dir="auto">${esc(r.title)}</b><small>${r.every === 'week' ? `${t.nz.week}${t.comma}${t.wd[r.day]}` : t.monthly(r.dom)}</small></div>${iconButton('remove', `${t.remove}: ${r.title}`, `data-do="remind-drop" data-id="${esc(r.id)}"`)}</li>`).join('')}</ul>` : ''}
+    ${adding ? `<form id="form" novalidate><div class="field"><label for="r-title">${t.nz.what}</label><input id="r-title" dir="auto" maxlength="80" data-first></div><div class="pair"><div class="field"><label for="r-every">${t.nz.when}</label><select id="r-every"><option value="week">${t.nz.week}</option><option value="month">${t.nz.monthly}</option></select></div><div class="field" id="r-w"><label for="r-day">${t.nz.day}</label><select id="r-day">${[5, 6, 0, 1, 2, 3, 4].map((d) => `<option value="${d}">${t.wd[d]}</option>`).join('')}</select></div><div class="field" id="r-m" hidden><label for="r-dom">${t.nz.dom}</label><input id="r-dom" type="number" inputmode="numeric" min="1" max="31" value="1"></div></div><p class="error" id="form-error" role="alert"></p>${buttons()}</form>` : `<div class="actions"><button type="button" class="main" data-do="close" data-first>${t.close}</button><button type="button" class="line" id="r-new">${t.nz.add}</button></div>`}</div>`, t.nz.title);
+  if ($('r-new')) $('r-new').onclick = () => bellForm(app, true); if (!adding) return;
+  $('r-every').onchange = () => { const w = $('r-every').value === 'week'; $('r-w').hidden = !w; $('r-m').hidden = w; };
+  $('form').onsubmit = (e) => { e.preventDefault(); const title = $('r-title').value.trim(), every = $('r-every').value, dom = Math.round(+$('r-dom').value); if (!title) return fail('r-title', t.needTitle); if (every === 'month' && !(dom >= 1 && dom <= 31)) return fail('r-dom', t.needDom); app.store.put('plans', { id: 'remind', list: [...own, { id: newId(), title, every, from: app.now, ...(every === 'week' ? { day: +$('r-day').value } : { dom }) }] }); app.refresh(); bellForm(app); };
 }
 export function sizesForm(app) {
   openDialog(`<form id="form" novalidate><h2>${t.sizes}</h2><p class="muted">${t.sizesText}</p><div class="pair">${Object.keys(CM).map((k, i) => number(`sz-${k}`, `${t.part[k]} (${t.cm})`, app.life.size(k), i ? '' : 'data-first')).join('')}</div><p class="error" id="form-error" role="alert"></p>${buttons()}</form>`, t.sizes);

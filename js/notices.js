@@ -1,0 +1,28 @@
+// What the bell shows: things that don't come every day. Worked out from the data each time, so nothing has to be scheduled.
+// No DOM here. A notice leaves by itself once its thing is done; it can also be put away by hand.
+import { plus, range, toDate, weekday, weekStart } from './dates.js?v=d17591ce61';
+import { dueOn, lastRun } from './score.js?v=d17591ce61';
+/** the last time a reminder came round: a weekday, or a day of the month */
+export function lastTime(r, day) {
+  if (r.every === 'week') { let d = day; while (weekday(d) !== r.day) d = plus(d, -1); return d; }
+  const last = (y, m) => new Date(y, m + 1, 0).getDate(), d = toDate(day), at = (y, m) => { const x = new Date(y, m, Math.min(r.dom, last(y, m)), 12); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
+  const now = at(d.getFullYear(), d.getMonth()); return now <= day ? now : at(d.getFullYear(), d.getMonth() - 1);
+}
+export function notices(life, book, prefs = {}) {
+  const day = life.now, out = [], add = (x) => { if (!prefs.hid?.[x.id]) out.push(x); }; if (life.base > day) return out;
+  const topic = (id) => book.topics.find((p) => p.id === id), started = life.s.plans?.start?.day || '0';
+  if (life.health()) { const friday = weekStart(day), last = life.weights().at(-1)?.id || '0'; if (friday > started && last < friday) add({ id: `kg-${friday}`, key: 'weigh', icon: 'sport', act: 'weigh' }); }
+  if (life.sizes().length && plus(life.sizes().at(-1).id, 30) <= day) add({ id: `cm-${life.sizes().at(-1).id}`, key: 'sizes', icon: 'heart', act: 'sizes' });
+  const bills = book.tasks.filter((x) => x.type === 'bill' && !x.saving).map((x) => [x, book.at(x, day)]).filter(([, a]) => a && !a.done), groups = {};
+  for (const [x, a] of bills) (groups[x.group || x.id] ||= []).push([x, a]);
+  for (const [k, l] of Object.entries(groups)) add({ id: `b-${k}-${l[0][1].bill}`, key: 'bill', icon: 'money', one: l.length === 1 ? l[0][0].title : null, sum: l.reduce((a, [x]) => a + x.amount, 0), due: l[0][1].bill, late: l[0][1].late, act: 'pay-bill', task: l[0][0].id });
+  for (const x of book.tasks) {
+    const p = topic(x.topic); if (!p) continue;
+    if (x.type === 'rep') { const s = dueOn(x, day); if (!s || s.unit || x.limit || x.reach || x.bonus || !(s.kind === 'month' || (s.kind === 'week' && s.days.length <= 2))) continue; const a = book.at(x, day); if (a && !a.x && a.done < 1) add({ id: `t-${x.id}-${day}`, key: 'task', icon: p.icon, title: x.title, topic: p, task: x.id, act: 'notice-done' }); }
+    else if (x.type === 'once' && x.due && book.onToday(x) && !lastRun(x).end) add({ id: `o-${x.id}`, key: 'once', icon: p.icon, title: x.title, topic: p, due: x.due, late: x.due < day, task: x.id, act: 'notice-done' });
+  }
+  const m = life.money(); if (m?.daily && !m.opening && m.started && range(m.start, day).length <= 3) add({ id: `pay-${m.start}`, key: 'payday', icon: 'money', save: m.save, act: 'open-money' });
+  if (m?.daily && m.started && !m.opening && !life.debt()) for (const w of life.wishes()) if (w.steps && !life.over(w) && !life.paidThisMonth(w)) add({ id: `w-${w.id}-${m.start}`, key: 'session', icon: 'star', title: w.name, sum: life.next(w), act: 'open-money' });
+  for (const r of life.s.plans?.remind?.list || []) { const at = lastTime(r, day); if (at >= r.from && (r.done || '') < at) add({ id: `r-${r.id}-${at}`, key: 'own', icon: 'star', title: r.title, remind: r.id, act: 'remind-done' }); }
+  return out;
+}

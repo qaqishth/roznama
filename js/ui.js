@@ -1,5 +1,5 @@
-import { t, lang } from './i18n.js?v=178c550f52';
-import { band } from './score.js?v=178c550f52';
+import { t, lang } from './i18n.js?v=d17591ce61';
+import { band } from './score.js?v=d17591ce61';
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 export const $ = (id) => document.getElementById(id);
 const paths = {
@@ -10,6 +10,7 @@ const paths = {
   next: '<path d="M9.500 6l6 6-6 6"/>', prev: '<path d="M14.500 6l-6 6 6 6"/>', plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>', edit: '<path d="M5 19l1-4L16 5l3 3L9 18z"/>', remove: '<path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/>', cross: '<path d="M7.500 7.500l9 9M16.500 7.500l-9 9"/>', check: '<path d="M5.500 12.500l4.300 4.300L18.500 8"/>', more: '<path d="M6 12h.01M12 12h.01M18 12h.01" stroke-width="2.800"/>', star: '<path d="M12 4l2.400 5 5.600.7-4.100 3.800 1.100 5.500-5-2.800-5 2.800 1.100-5.500L4 9.700 9.600 9z"/>',
   lock: '<rect x="6" y="11" width="12" height="9" rx="2.500"/><path d="M8.500 11V8.500a3.500 3.500 0 0 1 7 0V11"/>', repeat: '<path d="M5 11a7 7 0 0 1 12-4.500L19 8M19 4.500V8h-3.500M19 13a7 7 0 0 1-12 4.500L5 16M5 19.500V16h3.500"/>',
   goals: '<path d="M6 21V4M6 5h11l-2.500 4L17 13H6"/>', pen: '<path d="M5 19l1-4L16 5l3 3L9 18z"/>', book: '<path d="M5 5.500A2.500 2.500 0 0 1 7.500 3H19v15H7.500A2.500 2.500 0 0 0 5 20.500zM5 20.500A2.500 2.500 0 0 0 7.500 21H19"/>', coin: '<circle cx="12" cy="12" r="8.500"/><path d="M14.500 9.500c-.5-1-1.500-1.300-2.500-1.300-1.400 0-2.500.7-2.500 1.900 0 2.700 5.200 1.200 5.200 3.900 0 1.200-1.200 1.900-2.700 1.900-1.200 0-2.300-.5-2.700-1.500M12 6.500v11"/>', heart: '<path d="M12 19.500S4.500 15 4.500 9.500A3.800 3.800 0 0 1 12 8a3.800 3.800 0 0 1 7.500 1.500C19.500 15 12 19.500 12 19.500z"/>',
+  bell: '<path d="M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 2h-15ZM10 20.500a2 2 0 0 0 4 0"/>',
   grip: '<path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" stroke-width="2.600"/>',
 };
 /** how full a colour is follows the number itself: 59% sits a little past half way between the background and the colour */
