@@ -1,0 +1,29 @@
+// One short line for each day. They are general on purpose: true at any hour, on a good day or a hard one.
+import { toDate } from './dates.js';
+export const LINES = {
+  ar: [
+    'سنة تعب، وسنين راحة.', 'منتخلى عن سنة، عشان نعيش سنين.', 'اللي بينزرع اليوم، بينقطف بعد سنة.', 'مش لازم يوم مثالي، بكفي يوم أحسن بشوي.', 'الخطوة الصغيرة اليوم أقوى من الخطة الكبيرة بكرا.', 'سنة وحدة بتتغير فيها كل السنين اللي بعدها.', 'التعب بيروح، والإنجاز بيضل.', 'الحلم بيصير خطة لما ينحطله تاريخ.',
+    'كل "مش هلا" لشي صغير هي "آه" لشي كبير.', 'البداية ما بدها جاهزية، بدها بداية.', 'العادة بتبدأ خيط، وبتصير حبل.', 'اللي بينعمل كل يوم أهم من اللي بينعمل مرة.', 'بعد سنة من هلا، رح يكون في شكر كبير لهاليوم.', 'الطريق الطويل بيخلص خطوة خطوة.', 'النظام شكل من أشكال حب النفس.',
+    'يوم ما بيمشي منيح ما بيمحي أسبوع منيح.', 'الأهداف الكبيرة شغل أيام عادية.', 'شوي كل يوم، بيصير كتير كل سنة.', 'التركيز على شغلة وحدة بيخلص عشرة.', 'الراحة جزء من الخطة، مش هروب منها.', 'القوة بالرجعة، مش بعدم الوقوع.', 'سنة تركيز بتوفر سنين انتظار.',
+    'ما حدا شاف الجذور، بس الكل رح يشوف الشجرة.', 'الوقت رح يمشي بكل الأحوال، خليه يمشي لصالح الحلم.', 'التأجيل بيكبر المهمة، والبداية بتصغرها.', 'اليوم صفحة، والسنة كتاب.', 'النتيجة بتتأخر، بس ما بتضيع.', 'الالتزام بيكمل الطريق لما الحماس يتعب.', 'أصعب جزء هو أول خمس دقايق.',
+    'اللي بيتوفر اليوم حرية بكرا.', 'المقارنة الوحيدة العادلة هي مع مبارح.', 'كل دين بيخلص بيفتح باب.', 'الصبر مش انتظار، الصبر شغل بهدوء.', 'الجسم بيتذكر كل لقمة منيحة وكل خطوة.', 'مشروع بيكبر ساعتين باليوم، بيكبر فعلاً.', 'السلسلة بتكمل، ولو بحلقة صغيرة.',
+    'المهم مش السرعة، المهم الاتجاه.', 'الأشياء الحلوة بتاخد وقتها.', 'كل يوم ملتزم هو صوت لمستقبل أحسن.', 'النوم بكير نص إنجاز بكرا.', 'الانضباط اليوم هو الاختيار الحر بكرا.', 'البذرة ما بتسأل متى، بتكبر وبس.', 'عشر صفحات اليوم، ورف كامل آخر السنة.',
+    'تنازل صغير اليوم، ومكسب كبير بعدين.', 'اللي بينقاس بيتحسن.', 'مش كل يوم لازم يكون قوي، بس كل يوم بيقدر يكون موجود.', 'الحياة اللي بنحلم فيها مبنية من أيام زي هاليوم.', 'الهدوء مع الاستمرار بيغلب الحماس اللي بيقطع.', 'سنة من الجد، وعمر من الفخر.', 'أول التغيير قرار، وباقيه تكرار.',
+    'لا في وقت مثالي، في وقت موجود.', 'اللي بلش متأخر سبق اللي ما بلش.', 'كل "لا" بمكانها بتحمي "آه" مهمة.', 'التعب المؤقت أخف من الندم الطويل.', 'صلاة بوقتها، ويوم فيه بركة.', 'النجاح أيام عادية انعملت صح.', 'الباب التقيل بينفتح بدفعات صغيرة.',
+    'مش لازم يشوف الكل، بكفي إنه عم بصير.', 'المكان اللي وصلتله اليوم كان حلم قبل فترة.', 'شغل بصمت، ونتيجة بتحكي.', 'بدل "ما في وقت"، خمس دقايق.', 'اللي بيتعب بالسنة الأولى، بيمشي مرتاح بالباقي.', 'الغلط درس مدفوع، خسارة ينترمى.', 'النفس الطويل أهم من البداية القوية.',
+    'كل إشي كبير كان مرة أول محاولة.', 'حمل أخف، وطريق أسرع.', 'الإنجاز بيجيب حماس، مش بس الحماس بيجيب إنجاز.', 'بكرا بينبنى من شو بينعمل هلا.', 'لا بأس بالبطء، ما دام في حركة.', 'التنظيم بيعطي الراس مساحة يتنفس.', 'الشمعة ما بتخسر إشي لما تبدأ من جديد.',
+    'سنة بلا أعذار، وسنين بلا "يا ريت".', 'القليل الدايم، ولا الكثير المنقطع.', 'الثقة بتيجي من وعد صغير انوفى فيه.', 'اللي بيستاهل، بيستاهل يوم زيادة.', 'مشوار الألف ميل فيه استراحات كمان.', 'كل ما وضح الهدف، خف التعب.', 'اليوم فرصة ما بترجع، وبكرا فرصة جديدة.',
+    'الأثر بينبني حبة حبة.', 'الشغل عليك، والتوفيق من الله.', 'أحلى المفاجآت هي اللي اشتغلنا عليها.', 'سنة شغل عالنفس، وعمر على الكيف.', 'الرضا والطموح بيمشوا سوا.', 'اللي بيحب هدفه، بيلاقيله وقت.', 'من هون لآخر السنة، كل يوم إله وزن.',
+  ],
+  en: [
+    'One hard year, many easy ones.', 'What is planted today is picked next year.', 'Not a perfect day, just a slightly better one.', 'A small step today beats a big plan tomorrow.', 'One year can change all the years after it.', 'The effort fades; the result stays.', 'A dream becomes a plan once it has a date.', 'Every small "not now" is a bigger "yes".', 'You do not need to be ready, only to begin.', 'Habits start as thread and end as rope.', 'What is done daily matters more than what is done once.', 'A year from now, this day will be thanked.', 'Long roads end one step at a time.', 'Order is a way of being kind to yourself.', 'One off day does not erase a good week.', 'Big goals are built on ordinary days.', 'A little each day is a lot each year.', 'Rest is part of the plan, not an escape from it.', 'Strength is coming back, not never falling.', 'A year of focus saves years of waiting.', 'Nobody sees the roots, but everyone sees the tree.', 'Putting it off makes it bigger; starting makes it smaller.', 'Today is a page; the year is a book.', 'Results may be late, but they are not lost.', 'Commitment carries on when excitement gets tired.', 'The first five minutes are the hardest part.', 'What is saved today is freedom later.', 'The only fair comparison is with yesterday.', 'Direction matters more than speed.', 'Good things take their time.', 'Sleeping early is half of tomorrow done.', 'What gets measured gets better.', 'There is no perfect time, only this one.', 'A late start is still ahead of no start.', 'Success is ordinary days done well.', 'Heavy doors open with small pushes.', 'Quiet and steady outlasts loud and brief.', 'Everything big was once a first try.', 'Slow is fine, as long as it moves.', 'A little that lasts beats a lot that stops.', 'Trust comes from small promises kept.', 'The clearer the goal, the lighter the work.', 'The best surprises are the ones we worked for.',
+  ],
+};
+const nth = (day) => Math.round((toDate(day) - toDate('2026-12-27')) / 864e5);
+/** the line of a day: the one written for it, else the next of the list; every fifth day brings back one of your own */
+export function lineOf(day, lang, own = {}) {
+  if (own[day]) return own[day];
+  const n = nth(day), list = LINES[lang] || LINES.ar, mine = Object.keys(own).filter((d) => d < day).sort().map((d) => own[d]);
+  if (mine.length && n % 5 === 0) return mine[Math.abs(n / 5) % mine.length];
+  return list[((n % list.length) + list.length) % list.length];
+}

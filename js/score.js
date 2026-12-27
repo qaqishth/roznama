@@ -1,0 +1,140 @@
+// The rules of the score. No DOM and no storage here, so they can be tested alone.
+//
+// Recurring task: sched = [{ from, kind: day|week|month|none, days?, dom?, unit?, target? }]
+//                 its value for a day lives in days[date][taskId]; -1 means X.
+// One-off task:   runs = [{ from, to, end: null|done|x|back }], the spans it sat on "today".
+// Every topic is worth the same share of the day; inside it, the day's tasks share equally.
+import { plus, range, toDate, lastOfMonth, weekday, iso } from './dates.js';
+
+export const BONUS = 5; // points a day gets when extra money was put aside; not putting any never costs a point
+/** the bill date a day belongs to: shown from 3 days before, until the next one comes up */
+export function billDue(t, day) {
+  const d = toDate(plus(day, 3)), make = (y, m) => { const last = new Date(y, m + 1, 0).getDate(); return iso(new Date(y, m, Math.min(t.dom, last), 12)); };
+  let due = make(d.getFullYear(), d.getMonth()); if (due > iso(d)) due = make(d.getFullYear(), d.getMonth() - 1);
+  return due >= t.from ? due : null;
+}
+
+export const band = (p) => (p == null || p <= 0 ? 0 : p < 25 ? 1 : p < 50 ? 2 : p < 75 ? 3 : p < 100 ? 4 : 5);
+export const mean = (list) => { const v = list.filter((x) => x != null); return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) : null; };
+
+export function scheduleOn(task, day) {
+  let hit = null;
+  for (const s of task.sched || []) if (s.from <= day && (!hit || s.from >= hit.from)) hit = s;
+  return hit;
+}
+export function dueOn(task, day) {
+  const s = scheduleOn(task, day);
+  if (!s || s.kind === 'none') return null;
+  if (s.kind === 'week') return (s.days || []).includes(weekday(day)) ? s : null;
+  if (s.kind === 'month') return Math.min(s.dom || 1, lastOfMonth(day)) === toDate(day).getDate() ? s : null;
+  return s;
+}
+export const lastRun = (t) => (t.runs || []).at(-1);
+export const isFinished = (t) => t.type === 'once' && lastRun(t)?.end === 'done';
+export const isLive = (t, now) => (t.type === 'bill' ? true : t.type === 'rep' ? (scheduleOn(t, now)?.kind || 'none') !== 'none' : !isFinished(t));
+
+export class Book {
+  constructor({ topics, tasks, days }, now, limitOf = () => null) {
+    this.limitOf = limitOf;
+    this.topics = [...topics].sort((a, b) => a.order - b.order);
+    this.tasks = [...tasks].sort((a, b) => a.order - b.order);
+    this.days = days; this.now = now; this.memo = new Map();
+    this.off = Object.fromEntries(this.topics.filter((p) => p.off?.length).map((p) => [p.id, p.off]));
+  }
+  of(topicId) { return this.tasks.filter((t) => t.topic === topicId); }
+  runOn(t, day) { return (t.runs || []).find((r) => r.from <= day && day <= (r.to || this.now)); }
+  onToday(t) { return t.type === 'once' && !!this.runOn(t, this.now) && lastRun(t).end !== 'back'; }
+  waiting(t) { return t.type === 'once' && !isFinished(t) && !this.runOn(t, this.now) && !(lastRun(t)?.from > this.now); }
+
+  /** a day off for a topic: its tasks cost nothing there, and doing any of them adds to the day */
+  freeOn(topicId, day) { return !!this.off[topicId]?.includes(weekday(day)); }
+  at(t, day) { const a = this.asked(t, day); return a && this.freeOn(t.topic, day) ? { ...a, out: true, free: true } : a; }
+  /** null when the task isn't on that day; else { done: 0..1, x, out } where out = left out of the score */
+  asked(t, day) {
+    if (this.days[day]?.[`off:${t.id}`]) return null; // taken off this day only
+    if (t.type === 'bill') {
+      const due = billDue(t, day), paid = due && t.paid?.[due]; if (!due || (paid && paid.day !== day && paid.day < day)) return null;
+      const done = paid && paid.day === day ? 1 : 0; return { bill: due, amount: t.amount, late: day > due, x: false, done, out: !!t.saving || (!done && day < due), bonus: !!t.saving };
+    }
+    if (t.type === 'rep') {
+      let plan = dueOn(t, day);
+      if (!plan) return null;
+      if (t.flex) plan = { ...plan, target: this.limitOf(t.flex, day) }; // a target worked out for each day
+      const raw = this.days[day]?.[t.id], value = raw || 0, x = value < 0;
+      if (t.bonus) return { plan, value: Math.max(0, value), x: false, out: true, bonus: true, done: value > 0 ? 1 : 0 };
+      if (t.reach) { const target = this.limitOf(t.reach, day); return { plan: { ...plan, unit: t.unit, target, auto: true }, value: Math.max(0, value), x, out: false, done: value <= 0 ? 0 : target ? Math.min(1, value / target) : 1 }; }
+      if (t.limit) { // staying under a limit: full marks inside it, fading to nothing at one and a half times
+        const target = this.limitOf(t.limit, day), logged = raw != null && !x;
+        return { plan: { ...plan, unit: t.unit, target, limit: true }, value, logged, x, out: false, over: logged && target != null && value > target, done: !logged ? 0 : target == null || value <= target ? 1 : target <= 0 ? 0 : Math.max(0, 1 - (value - target) / (target * 0.5)) };
+      }
+      return { plan, value, x, out: false, done: value <= 0 ? 0 : plan.unit && plan.target ? Math.min(1, value / plan.target) : 1 };
+    }
+    const run = this.runOn(t, day);
+    if (!run) return null;
+    const end = run.to === day ? run.end : null;
+    return { run, x: end === 'x', out: end === 'x', done: end === 'done' ? 1 : 0 };
+  }
+  topicOn(p, day) {
+    const key = `${p.id}|${day}`;
+    if (!this.memo.has(key)) {
+      const all = this.of(p.id).map((t) => this.at(t, day)).filter(Boolean), free = this.freeOn(p.id, day), counted = all.filter((a) => (free ? !a.x : !a.out));
+      this.memo.set(key, { tasks: all.length, counted: counted.length, share: counted.length ? counted.reduce((s, a) => s + a.done, 0) / counted.length : 0 });
+    }
+    return this.memo.get(key);
+  }
+  active(day) { return this.topics.filter((p) => p.from <= day); }
+  day(day) {
+    const key = `#${day}`;
+    if (!this.memo.has(key)) { const a = this.active(day).filter((p) => !this.freeOn(p.id, day) && !(p.later && !this.of(p.id).some((t) => this.at(t, day)))); // a topic whose tasks come as they come only counts on days that have some
+      this.memo.set(key, a.length ? Math.min(100, Math.round((a.reduce((s, p) => s + this.topicOn(p, day).share, 0) / a.length) * 100) + (this.bonusOn(day) ? BONUS : 0) + (this.freeWork(day) ? BONUS : 0)) : null); }
+    return this.memo.get(key);
+  }
+  freeWork(day) { return this.tasks.some((t) => this.freeOn(t.topic, day) && this.at(t, day)?.done > 0); }
+  bonusOn(day) { return this.tasks.some((t) => { if (!t.bonus && !t.saving) return false; const a = this.at(t, day); return !!a && a.done > 0; }); }
+  /** still to do that day and worth points */
+  open(t, day) { const a = this.at(t, day); return !!a && !a.x && !a.out && a.done < 1; }
+  topicPct(p, day) { if (p.from > day) return null; const s = this.topicOn(p, day); return (p.later && !s.tasks) || (!s.share && this.freeOn(p.id, day)) ? null : s.share * 100; }
+  streak(t) {
+    let n = 0;
+    for (let d = this.now, i = 0; i < 730; d = plus(d, -1), i++) { const a = this.at(t, d); if (!a || (a.out && !a.x)) continue; if (a.done >= 1) n++; else if (d !== this.now || a.x) break; }
+    return n;
+  }
+  tally(day) { const r = { done: 0, x: 0, open: 0 }; for (const t of this.tasks) { const a = this.at(t, day); if (a && (a.free ? a.done >= 1 : !(a.out && !a.x))) r[a.done >= 1 ? 'done' : a.x ? 'x' : 'open']++; } return r; }
+  /** lifetime records, and the awards they open */
+  records() {
+    if (this._records) return this._records;
+    const first = this.topics.map((p) => p.from).sort()[0]; let run = 0, longest = 0, full = 0, done = 0;
+    if (first) for (const d of range(first < plus(this.now, -730) ? plus(this.now, -730) : first, this.now)) { const p = this.day(d); if (p >= 75) longest = Math.max(longest, ++run); else if (d !== this.now) run = 0; if (p === 100) full++; done += this.tally(d).done; }
+    const award = (key, have, need) => ({ key, have: Math.min(have, need), need, open: have >= need });
+    return (this._records = { longest, full, done, awards: [award('full1', full, 1), award('green3', longest, 3), award('green7', longest, 7), award('green30', longest, 30), award('full10', full, 10), award('done100', done, 100), award('done500', done, 500), award('done1000', done, 1000)] });
+  }
+  greenStreak() { let n = 0, d = this.day(this.now) >= 75 ? this.now : plus(this.now, -1); while (this.day(d) >= 75) { n++; d = plus(d, -1); } return n; }
+
+  /** everything the progress page shows; averages stop at yesterday because today isn't over */
+  report(length) {
+    const { now } = this, from = plus(now, 1 - length), sc = (d) => this.day(d), known = (ds) => ds.filter((d) => sc(d) != null);
+    const past = known(range(from, plus(now, -1))), cur = past.length ? past : known([now]), prev = known(range(plus(from, -length), plus(from, -1)));
+    const topics = this.active(now).map((p) => ({ p, avg: mean(cur.map((d) => this.topicPct(p, d))), was: mean(prev.map((d) => this.topicPct(p, d))) }));
+    const all = range(from, now);
+    const tasks = this.tasks.map((t) => {
+      const r = { t, on: 0, done: 0, missed: 0, x: 0, sum: 0 };
+      for (const d of all) { const a = this.at(t, d); if (!a || (a.out && !a.x)) continue; r.on++; if (a.value > 0) r.sum += a.value; if (a.done >= 1) r.done++; else if (a.x) { r.x++; r.missed++; } else if (d !== now) r.missed++; }
+      return r;
+    }).filter((r) => r.on);
+    const quarter = known(range(plus(now, -90), plus(now, -1)));
+    return {
+      from, prev, days: past.length, avg: mean(cur.map(sc)), was: mean(prev.map(sc)), best: [...cur].sort((a, b) => sc(b) - sc(a))[0], green: cur.filter((d) => sc(d) >= 75).length,
+      finished: this.tasks.filter((t) => isFinished(t) && lastRun(t).to >= from).length, topics, tasks,
+      gains: topics.filter((r) => r.avg != null && r.avg < 100).map((r) => ({ ...r, gain: Math.round((100 - r.avg) / topics.length) })).sort((a, b) => b.gain - a.gain).slice(0, 3),
+      done: all.reduce((n, d) => n + this.tally(d).done, 0),
+      matrix: this.active(now).map((p) => ({ p, days: [0, 1, 2, 3, 4, 5, 6].map((w) => mean(quarter.filter((d) => weekday(d) === w).map((d) => this.topicPct(p, d)))) })),
+      weekdays: [0, 1, 2, 3, 4, 5, 6].map((w) => mean(quarter.filter((d) => weekday(d) === w).map(sc))),
+    };
+  }
+}
+
+/* ---- changes: each returns the new task, never edits the old one ---- */
+export const planToday = (t, now) => ({ ...t, runs: [...(t.runs || []).filter((r) => r.from !== now), { from: now, to: null, end: null }] });
+export const sendBack = (t, now) => { const r = lastRun(t), rest = t.runs.slice(0, -1); return { ...t, runs: r.from === now ? rest : [...rest, { ...r, to: plus(now, -1), end: 'back' }] }; };
+export const endRun = (t, day, end) => ({ ...t, runs: [...t.runs.slice(0, -1), { from: lastRun(t).from, to: end ? day : null, end }] });
+export const reschedule = (t, entry) => [...(t?.sched || []).filter((s) => s.from < entry.from), entry];
