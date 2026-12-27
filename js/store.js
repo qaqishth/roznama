@@ -1,9 +1,9 @@
 // The one place the pages read and write through. The preview keeps data in this browser;
 // at launch the same methods are backed by the online database, and no page changes.
-import { coreItems } from './core.js';
-import { today } from './dates.js';
+import { coreItems } from './core.js?v=f63d77c26e';
+import { today } from './dates.js?v=f63d77c26e';
 export const KINDS = ['topics', 'tasks', 'days', 'goals', 'plans', 'weights', 'books', 'expenses', 'meals', 'foods', 'reads', 'cats', 'wishes', 'rewards', 'sizes'];
-export const VERSION = 9;
+export const VERSION = 10;
 /** data saved by an older version gets what came later: the vitamins, and ten cups of water */
 function upgrade(d, seed) {
   if ((d.v || 1) >= VERSION) return d;

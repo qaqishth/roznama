@@ -1,15 +1,15 @@
-import { t, cash, lang, local, setLang, dLong } from './i18n.js';
-import { plus, today } from './dates.js';
-import { Book, band, endRun, isFinished, lastRun, planToday, sendBack } from './score.js';
-import { finish, store } from './setup.js';
-import { Life } from './life.js';
-import { $, burst, dayIcon, esc, floatUp, glide, icon, logo, roll, toast, tone } from './ui.js';
-import { lineForm, moneyFlatForm, payForm, sizesForm, wishForm, billForm, bookForm, bulkForm, extraForm, mealsForm, recapForm, closeDialog, detailsForm, goalForm, logForm, openDialog, planForm, restoreFocus, taskForm, topicForm, weighForm, yearForm } from './forms.js';
-import { enableDrag } from './drag.js';
-import { dayView, tick } from './views/day.js';
-import { topicsView } from './views/topics.js';
-import { progressView, tell } from './views/progress.js';
-import { gateView, profileView, tools } from './views/other.js';
+import { t, cash, lang, local, setLang, dLong } from './i18n.js?v=f63d77c26e';
+import { plus, today } from './dates.js?v=f63d77c26e';
+import { Book, band, endRun, isFinished, lastRun, planToday, sendBack } from './score.js?v=f63d77c26e';
+import { finish, store } from './setup.js?v=f63d77c26e';
+import { Life } from './life.js?v=f63d77c26e';
+import { $, burst, dayIcon, esc, floatUp, glide, icon, logo, roll, toast, tone } from './ui.js?v=f63d77c26e';
+import { lineForm, projItemForm, moneyFlatForm, payForm, sizesForm, wishForm, billForm, bookForm, bulkForm, extraForm, mealsForm, recapForm, closeDialog, detailsForm, goalForm, logForm, openDialog, planForm, restoreFocus, taskForm, topicForm, weighForm, yearForm } from './forms.js?v=f63d77c26e';
+import { enableDrag } from './drag.js?v=f63d77c26e';
+import { dayView, tick } from './views/day.js?v=f63d77c26e';
+import { topicsView } from './views/topics.js?v=f63d77c26e';
+import { progressView, tell } from './views/progress.js?v=f63d77c26e';
+import { gateView, profileView, tools } from './views/other.js?v=f63d77c26e';
 
 const GATES = ['signin', 'signup', 'forgot', 'sent', 'full', 'confirm'], PAGES = ['today', 'topics', 'progress', 'profile'];
 const app = {
@@ -134,7 +134,7 @@ const actions = {
   'to-today': (e) => store.put('tasks', planToday(app.task(e.dataset.id), app.now)),
   'new-task': (e) => taskForm(app, null, e.dataset.topic, !!e.dataset.now), 'edit-task': (e) => taskForm(app, app.task(e.dataset.id)), 'remove-task': (e) => app.removeTask(app.task(e.dataset.id)),
   'new-topic': () => topicForm(app), 'edit-topic': (e) => topicForm(app, store.topics[e.dataset.id]), 'remove-topic': (e) => app.removeTopic(store.topics[e.dataset.id]),
-  details: (e) => detailsForm(app, app.task(e.dataset.id)), log: (e) => { app.day = app.now; entry(app.task(e.dataset.id)); }, bill: (e) => billForm(app, e.dataset.id), 'pay-bill': (e) => { const x = app.task(e.dataset.id), a = app.book.at(x, app.now); app.day = app.now; if (a) setState(x, a.done ? 'open' : 'done'); }, recap: (e) => recapForm(app, [[e.dataset.kind, e.dataset.day]]), plan: (e) => planForm(app, e.dataset.kind), book: (e) => bookForm(app, e.dataset.id), weigh: () => weighForm(app), line: () => lineForm(app), 'new-goal': () => goalForm(app), 'edit-goal': (e) => goalForm(app, e.dataset.id), tab: (e) => { app.tab = e.dataset.tab; draw(); },
+  details: (e) => detailsForm(app, app.task(e.dataset.id)), log: (e) => { app.day = app.now; entry(app.task(e.dataset.id)); }, bill: (e) => billForm(app, e.dataset.id), 'pay-bill': (e) => { const x = app.task(e.dataset.id), a = app.book.at(x, app.now); app.day = app.now; if (a) setState(x, a.done ? 'open' : 'done'); }, recap: (e) => recapForm(app, [[e.dataset.kind, e.dataset.day]]), plan: (e) => planForm(app, e.dataset.kind), book: (e) => bookForm(app, e.dataset.id), weigh: () => weighForm(app), line: () => lineForm(app), 'proj-item': (e) => projItemForm(app, +e.dataset.i, +e.dataset.item, +e.dataset.got), 'new-goal': () => goalForm(app), 'edit-goal': (e) => goalForm(app, e.dataset.id), tab: (e) => { app.tab = e.dataset.tab; draw(); },
   'edit-wish': (e) => wishForm(app, e.dataset.id), claim: (e) => app.claim(e.dataset.kind, e.dataset.day), treat: (e) => store.setPref('treat', +e.dataset.n),
   sizes: () => sizesForm(app), pay: (e) => { const w = store.wishes[e.dataset.id], n = app.life.next(w); if (w.debt || w.rest || w.step) return payForm(app, w); if (!app.life.canPay(app.book, w)) return; app.payWish(w, n, e); },
   buy: (e) => { const w = store.wishes[e.dataset.id]; if (w.price > app.life.purse(app.book).have) return; const r = e.getBoundingClientRect(); floatUp(r.left + r.width / 2, r.top, `-${w.price}`); store.put('wishes', { ...w, bought: { day: app.now, amount: w.price } }); burst(document.querySelector('.shop-c')); toast(t.boughtDone(w.name), () => store.put('wishes', w)); },

@@ -1,9 +1,9 @@
-import { t, lang, cash, dFull, dLong, dShort, local, num } from '../i18n.js';
-import { toDate, plus, range, weekday, weekStart } from '../dates.js';
-import { band, BONUS } from '../score.js';
-import { badge, bloom, esc, WEEK_TINT, icon, iconButton, hue, tip, tone } from '../ui.js';
-import { living, sample, world } from '../world.js';
-import { lineOf } from '../lines.js';
+import { t, lang, cash, dFull, dLong, dShort, local, num } from '../i18n.js?v=f63d77c26e';
+import { toDate, plus, range, weekday, weekStart } from '../dates.js?v=f63d77c26e';
+import { band, BONUS } from '../score.js?v=f63d77c26e';
+import { badge, bloom, esc, WEEK_TINT, icon, iconButton, hue, tip, tone } from '../ui.js?v=f63d77c26e';
+import { living, sample, world } from '../world.js?v=f63d77c26e';
+import { lineOf } from '../lines.js?v=f63d77c26e';
 
 export const startCard = () => `<section class="start">${badge('leaf', 60, 'huge')}<h2>${t.startTitle}</h2><p>${t.startText}</p><div class="actions"><button type="button" class="main" data-do="new-topic">${t.addTopic}</button><button type="button" class="line" data-do="bulk">${t.startMany}</button></div></section>`;
 
@@ -55,6 +55,11 @@ function glass(task, a, id, name) {
     <svg class="glass-w" viewBox="0 0 64 76" aria-hidden="true"><defs><clipPath id="gl-${id}"><path d="M8 6h48l-6 62a5 5 0 0 1-5 4H19a5 5 0 0 1-5-4Z"/></clipPath></defs><g clip-path="url(#gl-${id})"><rect class="empty" width="64" height="76"/><g class="water-l" data-glide="cup-${id}" data-g="${p}" style="--g:${p}"><path class="wave w2" d="M-64 6q16-7 32 0t32 0 32 0 32 0 32 0V90H-64Z"/><path class="wave" d="M-64 6q16 7 32 0t32 0 32 0 32 0 32 0V90H-64Z"/></g></g><path class="rim-w" d="M8 6h48l-6 62a5 5 0 0 1-5 4H19a5 5 0 0 1-5-4Z"/>${[0.25, 0.5, 0.75].map((k) => `<path class="tick-w" d="M${(12.5 + (1 - k) * -4).toFixed(1)} ${(70 - 62 * k).toFixed(1)}h5"/>`).join('')}</svg>
     <div class="txt"><b>${name}</b><small>${a.x ? t.xZero : a.done >= 1 ? t.cupFull : t.cupHint}</small><span class="cups"><b data-n="${n}">${n}</b> / ${goal} <span class="u">${esc(local(a.plan.unit))}</span></span></div>${iconButton('minus', `${t.less}: ${name}`, `id="s-${id}" data-do="step" data-id="${id}" data-by="-1"`, 'less')}${iconButton('more', `${t.details}: ${name}`, `id="n-${id}" data-do="details" data-id="${id}"`, 'dots')}</li>`;
 }
+/* work longer than one day: how much of the whole thing is behind, today's minutes included */
+function wholeOf(life, w, task, day) {
+  const today = life.value(task.id, day), done = Math.min(w.need, w.done + today), p = Math.floor((done / w.need) * 100), over = w.done + today >= w.need && life.place(w.before + today);
+  return `<span class="whole"><span>${t.ofHours(num(Math.round(done / 6) / 10, 1), num(Math.round(w.need / 6) / 10, 1))} <b dir="ltr">${p}%</b></span><i><u style="width:${p}%"></u></i>${over ? `<span>${t.thenNext(esc(over.week.items[over.item]))}</span>` : ''}</span>`;
+}
 /* why the project asks for more or less than usual, and what extra work today takes off tomorrow */
 function shift(life, w, task, day) {
   const next = day === life.now && life.value(task.id, day) > w.target ? life.workOn(plus(day, 1)) : null, by = w.target - w.usual;
@@ -72,7 +77,7 @@ function tile(book, life, task, day) {
   const counted = !!a.plan?.unit && !a.plan.auto && !a.plan.limit && !a.x, part = state === 'done' ? 100 : a.plan?.limit ? (a.over ? 100 : 0) : Math.round(a.done * 100), used = a.plan?.limit && a.logged && a.plan.target ? Math.min(100, Math.round((a.value / a.plan.target) * 100)) : null;
   return `<li class="tile is-${state} ${a.bonus ? 'is-bonus' : a.bill ? 'is-bill' : counted ? `is-count${task.flex ? ' is-long' : ''}` : square ? 'is-square' : ''}" data-band="${a.over ? 'w' : band(part)}"><i class="fill" data-glide="fill-${id}" data-g="${part}" style="--g:${part}"></i>
     <button type="button" class="face" id="c-${id}" data-do="tap" data-id="${id}" aria-pressed="${state === 'done'}" aria-label="${name}: ${t.state[state === 'over' ? 'x' : state]}" title="${esc(local(task.note) || t.tapDone)}"></button>
-    ${mark(task, a)}${task.id === 'pages' ? `<svg class="open-book" viewBox="0 0 44 32" aria-hidden="true"><path class="cv" d="M2 6c8-3 15-2 20 2 5-4 12-5 20-2v22c-8-3-15-2-20 2-5-4-12-5-20-2Z"/><path class="pg" d="M22 8c-5-4-11-4.500-17-2.500v18.500c6-2 12-1.500 17 2.500 5-4 11-4.500 17-2.500V5.500C33 3.500 27 4 22 8Z"/><path class="flip" d="M22 8c5-4 11-4.500 17-2.500v18.500c-6-2-12-1.500-17 2.500Z"/><path class="mid" d="M22 8v18.500"/></svg>` : ''}<div class="txt"><b>${name}</b><small>${sub(task, a, book, life, day)}</small>${task.why ? `<span class="why">${task.why}</span>` : ''}</div>
+    ${mark(task, a)}${task.id === 'pages' ? `<svg class="open-book" viewBox="0 0 44 32" aria-hidden="true"><path class="cv" d="M2 6c8-3 15-2 20 2 5-4 12-5 20-2v22c-8-3-15-2-20 2-5-4-12-5-20-2Z"/><path class="pg" d="M22 8c-5-4-11-4.500-17-2.500v18.500c6-2 12-1.500 17 2.500 5-4 11-4.500 17-2.500V5.500C33 3.500 27 4 22 8Z"/><path class="flip" d="M22 8c5-4 11-4.500 17-2.500v18.500c-6-2-12-1.500-17 2.500Z"/><path class="mid" d="M22 8v18.500"/></svg>` : ''}<div class="txt"><b>${name}</b><small>${sub(task, a, book, life, day)}</small>${task.whole || ''}${task.why ? `<span class="why">${task.why}</span>` : ''}</div>
     ${task.type === 'once' && day === book.now && state === 'open' ? `<span class="grip" data-grip="${id}" title="${t.drag}">${icon('grip')}</span>` : ''}${a.bonus || a.bill || a.plan?.auto ? '' : iconButton('cross', `${a.x ? t.unmark : t.markX}: ${task.title}`, `id="x-${id}" data-do="x" data-id="${id}" aria-pressed="${a.x}"`, 'cross')}${iconButton('more', `${t.details}: ${task.title}`, `id="n-${id}" data-do="details" data-id="${id}"`, 'dots')}${used == null ? '' : `<span class="used" aria-hidden="true"><i data-band="${a.over ? 'w' : 4}" style="width:${used}%"></i></span>`}</li>`;
 }
 /* what is left of today, moving with the clock; a mark shows bedtime until it is kept */
@@ -101,7 +106,7 @@ export function dayView(book, life, day, preview) {
   const grouped = (list) => { const same = (k) => list.filter((b) => b.group === k.group); return list.filter((k) => !k.group || same(k)[0] === k).map((k) => (k.group && same(k).length > 1 ? { ...k, title: t.billsOne, note: same(k).map((b) => `${b.title} ${cash(b.amount)}`).join(t.comma), amount: same(k).reduce((a, b) => a + b.amount, 0) } : k)); };
   const rank = (k) => { const a = book.at(k, day); return a.bonus ? 3 : k.type === 'bill' ? 1 : k.type === 'rep' ? 0 : 2; };
   const panels = topics.map((x) => {
-    const s = book.topicOn(x, day), v = Math.round(s.share * 100), list = grouped(book.of(x.id).map((k) => { const w = k.flex === 'project' && life.workOn(day); return w ? { ...k, title: w.title, note: t.okWhen(w.week.ok), why: shift(life, w, k, day) } : k; }).filter((k) => book.at(k, day)).sort((a, b) => rank(a) - rank(b)));
+    const s = book.topicOn(x, day), v = Math.round(s.share * 100), list = grouped(book.of(x.id).map((k) => { const w = k.flex === 'project' && life.workOn(day); return w ? { ...k, title: w.title, note: t.okWhen(w.week.ok), why: shift(life, w, k, day), whole: wholeOf(life, w, k, day) } : k; }).filter((k) => book.at(k, day)).sort((a, b) => rank(a) - rank(b)));
     return `<section class="panel-t" ${hue(x)} id="panel-${esc(x.id)}" ${tone(v)}><header><h2><button type="button" class="room" id="room-${esc(x.id)}" data-do="room" data-id="${esc(x.id)}" title="${t.openTopic}">${badge(x.icon, v)}<span>${esc(x.name)}</span>${icon('next')}</button></h2><strong dir="ltr">${v}%</strong>${isNow ? iconButton('plus', `${t.addToday}: ${x.name}`, `id="add-${esc(x.id)}" data-do="new-task" data-topic="${esc(x.id)}" data-now="1"`, 'round') : ''}</header>${book.freeOn(x.id, day) ? `<p class="muted">${v ? t.freeDone(BONUS) : t.freeDay(BONUS)}</p>` : x.later && !s.tasks ? `<p class="muted">${t.notYet}</p>` : !s.tasks ? `<p class="warn">${isNow ? t.noTaskToday : t.noTaskThen}</p>` : !s.counted ? `<p class="warn">${t.allX}</p>` : ''}<ul class="tiles ${x.id === 'vits' ? 'caps' : x.id === 'pray' ? 'squares' : x.id === 'sleep' ? 'squares two' : ''}">${list.map((k) => tile(book, life, k, day)).join('')}</ul></section>`;
   }).join('');
   return `${head}${isNow ? `<div class="push">${garland(book)}${nudge(book, life)}</div>${quiet ? ahead(life) : ''}${setup(life)}` : ''}<div class="panels" data-drop="today">${panels || `<p class="muted">${t.noTopicsThen}</p>`}</div>${isNow ? waiting(book) : ''}`;

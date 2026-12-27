@@ -1,8 +1,8 @@
 // Calculations behind the built-in topics: calories and weight, salary and spending, books, goals, medals.
 // No DOM here. Health figures are estimates (Mifflin-St Jeor, 7700 kcal per kg), kept inside safe limits.
-import { iso, plus, range, toDate, weekday, weekStart } from './dates.js';
-import { mean } from './score.js';
-import { PRAYERS } from './core.js';
+import { iso, plus, range, toDate, weekday, weekStart } from './dates.js?v=f63d77c26e';
+import { mean } from './score.js?v=f63d77c26e';
+import { PRAYERS } from './core.js?v=f63d77c26e';
 
 const KCAL_PER_KG = 7700, ACTIVITY = { low: 1.2, mid: 1.375, high: 1.55 };
 /** centimetres lost for each kilo, roughly */
@@ -258,8 +258,12 @@ export class Life {
   pace01(day) { const p = this.project(); return p.slow.find((x) => day >= x.from && day <= x.to)?.rate ?? 1; }
   /** minutes behind us at the start of a day; `skip` moves the place by hand */
   worked(before) { const p = this.project(); return this.keep(`pw${before}`, () => Object.entries(this.s.days).reduce((a, [d, v]) => (d < before && d >= p.from ? a + Math.max(0, v[p.task] || 0) : a), p.skip || 0)); }
-  /** where a number of minutes lands: the week, the thing to do in it, and how much of the week is behind */
-  place(min) { const p = this.project(); let left = min; for (let i = 0; i < p.weeks.length; i++) { const w = p.weeks[i]; if (left < w.min) return { i, week: w, item: Math.min(w.items.length - 1, Math.floor((left / w.min) * w.items.length)), done: left / w.min }; left -= w.min; } return null; }
+  /** the minutes each thing in a week needs; shared equally when they were never set */
+  mins(w) { return w.mins?.length === w.items.length ? w.mins : w.items.map(() => w.min / w.items.length); }
+  /** a thing of the week done sooner, or needing more or fewer hours than planned */
+  retime(i, item, min) { const p = this.project(), weeks = p.weeks.map((w, k) => { if (k !== i) return w; const mins = this.mins(w).map((m, j) => (j === item ? min : m)); return { ...w, mins, min: mins.reduce((a, b) => a + b, 0) }; }); return { ...p, weeks }; }
+  /** where a number of minutes lands: the week, the thing to do in it, and the minutes already put in that thing */
+  place(min) { const p = this.project(); let left = min; for (let i = 0; i < p.weeks.length; i++) { const w = p.weeks[i]; if (left < w.min) { const mins = this.mins(w); let item = 0, done = left; while (item < mins.length - 1 && done >= mins[item]) done -= mins[item++]; return { i, week: w, item, done, need: mins[item] }; } left -= w.min; } return null; }
   /** the whole plan in figures: the usual minutes a day, and the weight of the days before any date */
   course() {
     return this.keep('course', () => { const p = this.project(), total = p.weeks.reduce((a, w) => a + w.min, 0), sums = new Map(); let sum = 0;

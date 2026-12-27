@@ -1,14 +1,14 @@
 // The three dialogs: task, topic, and adding a whole list from text.
-import { t, cash, dLong, dMonth, dShort, local, num } from './i18n.js';
-import { plus, range, toDate, weekday } from './dates.js';
-import { $, badge, bloom, esc, WEEK_TINT, icon, ICONS, iconButton, heatKey, ring, tip, toast, tintOf, TINTS, tone } from './ui.js';
-import { sample, world } from './world.js';
-import { CATEGORIES } from './core.js';
-import { CM, healthPlan, LOWEST, REWARD, lowestWeight } from './life.js';
-import { newId } from './store.js';
-import { band, isFinished, isLive, lastRun, planToday, reschedule, scheduleOn, sendBack } from './score.js';
-import { norm, parseBulk } from './bulk.js';
-import { describe } from './views/topics.js';
+import { t, cash, dLong, dMonth, dShort, local, num } from './i18n.js?v=f63d77c26e';
+import { plus, range, toDate, weekday } from './dates.js?v=f63d77c26e';
+import { $, badge, bloom, esc, WEEK_TINT, icon, ICONS, iconButton, heatKey, ring, tip, toast, tintOf, TINTS, tone } from './ui.js?v=f63d77c26e';
+import { sample, world } from './world.js?v=f63d77c26e';
+import { CATEGORIES } from './core.js?v=f63d77c26e';
+import { CM, healthPlan, LOWEST, REWARD, lowestWeight } from './life.js?v=f63d77c26e';
+import { newId } from './store.js?v=f63d77c26e';
+import { band, isFinished, isLive, lastRun, planToday, reschedule, scheduleOn, sendBack } from './score.js?v=f63d77c26e';
+import { norm, parseBulk } from './bulk.js?v=f63d77c26e';
+import { describe } from './views/topics.js?v=f63d77c26e';
 
 let opener;
 export function openDialog(html, label) {
@@ -167,6 +167,14 @@ export function yearForm(app) {
   openDialog(`<form id="form" novalidate><h2>${t.yearPick}</h2><p class="muted">${t.yearPickText}</p><div class="chips">${list.map((b, i) => `<label><input type="checkbox" name="yb" value="${esc(b.id)}" ${b.skip ? '' : 'checked'} ${i ? '' : 'data-first'}><span>${esc(b.title)}</span></label>`).join('')}</div>${buttons(`<button type="button" class="text" id="all-books">${t.allBooks}</button>`)}</form>`, t.yearPick);
   const f = $('form'); $('all-books').onclick = () => f.querySelectorAll('[name=yb]').forEach((x) => { x.checked = true; });
   f.onsubmit = (e) => { e.preventDefault(); store.putAll('books', [...f.querySelectorAll('[name=yb]')].map((x) => ({ ...store.books[x.value], skip: !x.checked }))); closeDialog(); };
+}
+/** one thing of the project: its hours can change, and it can be finished before they run out */
+export function projItemForm(app, i, item, got) {
+  const { store, life } = app, w = life.project().weeks[i], min = life.mins(w)[item], round = (n) => Math.round(n * 10) / 10;
+  openDialog(`<form id="form" novalidate><h2>${esc(w.items[item])}</h2><p class="muted">${t.ofHours(round(got / 60), round(min / 60))}</p>${number('hours', t.hoursNeed, round(min / 60), 'data-first min="0.5" step="0.5"')}<p class="muted">${t.hoursHint}</p><p class="error" id="form-error" role="alert"></p>${buttons(`<button type="button" class="line" id="item-done">${t.itemDone}</button>`)}</form>`, w.items[item]);
+  const undo = (p) => () => store.put('plans', p);
+  $('item-done').onclick = () => { const p = life.project(); closeDialog(); store.put('plans', { ...p, skip: (p.skip || 0) + min - got }); toast(t.itemDoneToast, undo(p)); };
+  $('form').onsubmit = (e) => { e.preventDefault(); const h = +$('hours').value, p = life.project(); if (!(h >= 0.5 && h <= 200)) return fail('hours', t.needTarget); if (h * 60 <= got) return fail('hours', t.hoursLow(round(got / 60))); store.put('plans', life.retime(i, item, Math.round(h * 60))); closeDialog(); toast(t.hoursSaved, undo(p)); };
 }
 /** the sentence of the day in your own words; an empty box brings the ready one back */
 export function lineForm(app) {

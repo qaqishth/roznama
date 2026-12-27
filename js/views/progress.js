@@ -1,10 +1,10 @@
-import { t, cash, dLong, dMonth, dShort, local, num } from '../i18n.js';
-import { iso, plus, range, toDate, weekday, weekStart, WEEK } from '../dates.js';
-import { band, isFinished, mean, scheduleOn } from '../score.js';
-import { CATEGORIES } from '../core.js';
-import { badge, esc, icon, hue, iconButton, heatKey, ring, tip, tone } from '../ui.js';
-import { arcs, bars, bubbles, curve, flower, gauge, lines, outcome, palette, parts, rose, spark, tell, wave } from './charts.js';
-import { board, bodyScene, library, monthsAhead, payPlan, piggy, rings, shop, totalCards, trail } from '../scenes.js';
+import { t, cash, dLong, dMonth, dShort, local, num } from '../i18n.js?v=f63d77c26e';
+import { iso, plus, range, toDate, weekday, weekStart, WEEK } from '../dates.js?v=f63d77c26e';
+import { band, isFinished, mean, scheduleOn } from '../score.js?v=f63d77c26e';
+import { CATEGORIES } from '../core.js?v=f63d77c26e';
+import { badge, esc, icon, hue, iconButton, heatKey, ring, tip, tone } from '../ui.js?v=f63d77c26e';
+import { arcs, bars, bubbles, curve, flower, gauge, lines, outcome, palette, parts, rose, spark, tell, wave } from './charts.js?v=f63d77c26e';
+import { board, bodyScene, library, monthsAhead, payPlan, piggy, rings, shop, totalCards, trail } from '../scenes.js?v=f63d77c26e';
 export { tell };
 export const TABS = ['all', 'deep', 'body', 'money', 'read', 'medals'];
 const card = (cls, title, body, side = '') => `<section class="card ${cls}"><header><h2>${title}</h2>${side}</header>${body}</section>`;
@@ -42,10 +42,10 @@ function projectPage(book, life, p) {
   const phases = p.phases.map((name, k) => { const l = road.filter((x) => x.phase === k), min = l.reduce((a, x) => a + x.min, 0); return { name, k, pct: Math.floor(l.reduce((a, x) => a + (x.pct * x.min) / 100, 0) / min * 100), from: l.find((x) => x.from)?.from, to: l.at(-1).to }; });
   const errands = book.of(p.topic).filter((x) => x.type === 'once' && x.due && !isFinished(x)).sort((a, b) => (a.due < b.due ? -1 : 1));
   return `${card('w3 center', t.projAll, gauge(pct, `${pct}%`, t.projHours(num(Math.floor(have / 60)), num(Math.round(total / 60)))))}
-    ${now ? card('w5', t.projNow(now.i + 1, road.length), `<p class="proj-ph">${esc(p.phases[now.phase])}</p><ul class="proj-i">${now.items.map((x, i) => { const part = 100 / now.items.length, v = Math.max(0, Math.min(100, Math.round(((now.pct - part * i) / part) * 100))); return `<li class="${v >= 100 ? 'ok' : i === here.item ? 'on' : ''}"><i class="fill" style="height:${v}%"></i><b dir="auto">${esc(x)}</b>${v >= 100 ? icon('check') : ''}</li>`; }).join('')}</ul><p class="proj-ok">${t.okWhen(esc(now.ok))}</p>`, `<button type="button" class="line small" id="week-done" data-do="week-done">${t.weekDone}</button>`) : card('w5', t.projDone, '')}
+    ${now ? card('w5', t.projNow(now.i + 1, road.length), `<p class="proj-ph">${esc(p.phases[now.phase])}</p><ul class="proj-i">${now.items.map((x, i) => { const m = life.mins(now), start = now.start + m.slice(0, i).reduce((a, b) => a + b, 0), got = Math.max(0, Math.min(m[i], have - start)), v = Math.floor((got / m[i]) * 100), h = (n) => num(Math.round(n / 6) / 10, 1); return `<li class="${v >= 100 ? 'ok' : i === here.item ? 'on' : ''}"><i class="fill" style="height:${v}%"></i><button type="button" id="pi-${i}" data-do="proj-item" data-i="${now.i}" data-item="${i}" data-got="${got}" ${v >= 100 ? 'disabled' : ''}><b dir="auto">${esc(x)}</b><small>${t.ofHours(h(got), h(m[i]))} <bdi dir="ltr">${v}%</bdi></small></button>${v >= 100 ? icon('check') : ''}</li>`; }).join('')}</ul><p class="proj-ok">${t.okWhen(esc(now.ok))}</p>`, `<button type="button" class="line small" id="week-done" data-do="week-done">${t.weekDone}</button>`) : card('w5', t.projDone, '')}
     ${card('w4', t.projEnd, `<p class="proj-end"><strong>${end ? dLong(end) : '–'}</strong><span>${late ? t.projLate(dShort(p.end)) : t.projOn}</span></p><p class="muted">${w ? `${t.projDaily(w.target, book.now < p.from)} ${w.target < w.usual && w.gap < 0 ? t.projLess(w.usual - w.target, -w.gap) : w.target > w.usual && w.gap > 0 ? t.projMore1(w.target - w.usual) : t.projRule}` : ''} ${t.projSlow}</p>`)}
     ${card('w12', t.projPhases, `<ol class="phases">${phases.map((x) => `<li class="${now && x.k === now.phase ? 'on' : ''}"><i class="fill" style="height:${x.pct}%"></i><b>${esc(x.name)}</b><small>${x.pct >= 100 ? t.projDone : `${dShort(x.from)} – ${dShort(x.to)}`}</small><strong dir="ltr">${x.pct}%</strong></li>`).join('')}</ol>`, hint(t.projMoves))}
-    ${card('w7', t.projNext, `<ol class="weeks-n">${road.filter((x) => x.pct < 100).slice(1, 7).map((x) => `<li><small>${dShort(x.from)} – ${dShort(x.to)}</small><b dir="auto">${x.items.map(esc).join(t.comma)}</b><span>${esc(x.ok)}</span></li>`).join('')}</ol>`)}
+    ${card('w7', t.projNext, `<ol class="weeks-n">${road.filter((x) => x.pct < 100).slice(1, 7).map((x) => `<li><small>${dShort(x.from)} – ${dShort(x.to)}</small><b dir="auto">${x.items.map((q, k) => `${esc(q)} (${num(Math.round(life.mins(x)[k] / 6) / 10, 1)} ${t.hourShort})`).join(t.comma)}</b><span>${esc(x.ok)}</span></li>`).join('')}</ol>`)}
     ${card('w5', t.projDates, errands.length ? `<ul class="errands">${errands.slice(0, 8).map((x) => `<li><button type="button" id="er-${esc(x.id)}" data-do="edit-task" data-id="${esc(x.id)}"><small>${dShort(x.due)}</small><b dir="auto">${esc(x.title)}</b></button></li>`).join('')}</ul>${errands.length > 8 ? `<p class="muted">${t.projMore(errands.length - 8)}</p>` : ''}` : nothing(), hint(t.projDatesHint))}`;
 }
 const pages = {
