@@ -1,5 +1,5 @@
-import { t, cash, dShort, local, num } from '../i18n.js?v=a4e798fa52';
-import { esc, icon, iconButton, tone } from '../ui.js?v=a4e798fa52';
+import { t, cash, dShort, local, num } from '../i18n.js?v=22494b868a';
+import { esc, icon, iconButton, tone } from '../ui.js?v=22494b868a';
 /** the sentence under a goal: what the current pace leads to */
 export function outlookText(g, r, life) {
   if (r.setup) return t.noPlan;

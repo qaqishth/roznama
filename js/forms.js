@@ -1,14 +1,14 @@
 // The three dialogs: task, topic, and adding a whole list from text.
-import { t, cash, dLong, dMonth, dShort, local, num } from './i18n.js?v=a4e798fa52';
-import { plus, range, toDate, weekday } from './dates.js?v=a4e798fa52';
-import { $, badge, bloom, esc, WEEK_TINT, icon, ICONS, iconButton, heatKey, ring, tip, toast, tintOf, TINTS, tone, hue } from './ui.js?v=a4e798fa52';
-import { sample, world } from './world.js?v=a4e798fa52';
-import { CATEGORIES } from './core.js?v=a4e798fa52';
-import { CM, healthPlan, LOWEST, REWARD, lowestWeight } from './life.js?v=a4e798fa52';
-import { newId } from './store.js?v=a4e798fa52';
-import { band, isFinished, isLive, lastRun, planToday, reschedule, scheduleOn, sendBack } from './score.js?v=a4e798fa52';
-import { norm, parseBulk } from './bulk.js?v=a4e798fa52';
-import { describe } from './views/topics.js?v=a4e798fa52';
+import { t, cash, dLong, dMonth, dShort, local, num } from './i18n.js?v=22494b868a';
+import { plus, range, toDate, weekday } from './dates.js?v=22494b868a';
+import { $, badge, bloom, esc, WEEK_TINT, icon, ICONS, iconButton, heatKey, ring, tip, toast, tintOf, TINTS, tone, hue } from './ui.js?v=22494b868a';
+import { sample, world } from './world.js?v=22494b868a';
+import { CATEGORIES } from './core.js?v=22494b868a';
+import { CM, healthPlan, LOWEST, REWARD, lowestWeight } from './life.js?v=22494b868a';
+import { newId } from './store.js?v=22494b868a';
+import { band, isFinished, isLive, lastRun, planToday, reschedule, scheduleOn, sendBack } from './score.js?v=22494b868a';
+import { norm, parseBulk } from './bulk.js?v=22494b868a';
+import { describe } from './views/topics.js?v=22494b868a';
 
 let opener;
 export function openDialog(html, label) {
@@ -239,7 +239,7 @@ export function billForm(app, id) {
   openDialog(`<form id="form" novalidate><h2>${b ? t.editBill : t.newBill}</h2><div class="field"><label for="bl-name">${t.billName}</label><input id="bl-name" dir="auto" maxlength="60" data-first placeholder="${t.billEx}" value="${esc(local(b?.title))}"></div><div class="pair">${number('bl-sum', t.billAmount, b?.amount)}${number('bl-day', t.billDay, b?.dom || toDate(app.now).getDate(), 'max="31"')}</div><p class="error" id="form-error" role="alert"></p>${buttons(b ? `<button type="button" class="danger" id="gone">${t.remove}</button>` : '')}</form>`, t.newBill);
   /* the salary plan follows the real bills from today on */
   const sync = () => { const p = life.plan('money'); if (p) store.setPlan('money', { ...p, fixed: { ...p.fixed, bills: life.bills().reduce((a, x) => a + x.amount, 0) } }); };
-  $('form').onsubmit = (e) => { e.preventDefault(); const title = $('bl-name').value.trim(), amount = +$('bl-sum').value, dom = Math.round(+$('bl-day').value); if (!title || !(amount > 0)) return fail(title ? 'bl-sum' : 'bl-name', t.needBill); if (!(dom >= 1 && dom <= 31)) return fail('bl-day', t.needDom); store.put('tasks', { ...(b || { id: newId(), topic, type: 'bill', order: Date.now(), from: app.now, paid: {} }), title: b && title === local(b.title) ? b.title : title, amount, dom }); sync(); closeDialog(); };
+  $('form').onsubmit = (e) => { e.preventDefault(); const title = $('bl-name').value.trim(), amount = +$('bl-sum').value, dom = Math.round(+$('bl-day').value); if (!title || !(amount > 0)) return fail(title ? 'bl-sum' : 'bl-name', t.needBill); if (!(dom >= 1 && dom <= 31)) return fail('bl-day', t.needDom); store.put('tasks', { ...(b || { id: newId(), topic, type: 'bill', grace: 7, order: Date.now(), from: app.now, paid: {} }), title: b && title === local(b.title) ? b.title : title, amount, dom }); sync(); closeDialog(); };
   if ($('gone')) $('gone').onclick = () => { closeDialog(); store.drop('tasks', b.id); sync(); toast(t.removed(local(b.title)), () => { store.put('tasks', b); sync(); }); };
 }
 /* ---- extra savings: only ever adds ---- */

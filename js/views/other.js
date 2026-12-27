@@ -1,6 +1,6 @@
-import { t, dShort, lang, num } from '../i18n.js?v=a4e798fa52';
-import { badge, esc, icon, iconButton, logo } from '../ui.js?v=a4e798fa52';
-import { sample, world } from '../world.js?v=a4e798fa52';
+import { t, dShort, lang, num } from '../i18n.js?v=22494b868a';
+import { badge, esc, icon, iconButton, logo } from '../ui.js?v=22494b868a';
+import { sample, world } from '../world.js?v=22494b868a';
 /* look and language sit in the bar of every page */
 export const tools = (store, cls) => `<div class="tools ${cls}">${cls === 'top' ? logo(80) : ''}<div class="look" role="group" aria-label="${t.look}">${[['light', 'sun'], ['system', 'auto'], ['dark', 'moon']].map(([k, i]) => iconButton(i, t.looks[k], `data-do="set-look" data-look-to="${k}" aria-pressed="${store.prefs.look === k}"`)).join('')}</div><button type="button" class="lang-b" data-do="set-lang" data-lang="${lang === 'ar' ? 'en' : 'ar'}" lang="${lang === 'ar' ? 'en' : 'ar'}" aria-label="${lang === 'ar' ? 'English' : 'العربية'}">${lang === 'ar' ? 'EN' : 'ع'}</button>${cls === 'top' ? iconButton('user', t.profile, 'data-do="go" data-to="profile"', 'me') : ''}</div>`;
 export function profileView(store, book, life) {

@@ -1,9 +1,9 @@
-import { t, lang, cash, dFull, dLong, dShort, local, num } from '../i18n.js?v=a4e798fa52';
-import { toDate, plus, range, weekday, weekStart } from '../dates.js?v=a4e798fa52';
-import { band, BONUS } from '../score.js?v=a4e798fa52';
-import { badge, bloom, esc, WEEK_TINT, icon, iconButton, hue, tip, tone } from '../ui.js?v=a4e798fa52';
-import { living, sample, world } from '../world.js?v=a4e798fa52';
-import { lineOf } from '../lines.js?v=a4e798fa52';
+import { t, lang, cash, dFull, dLong, dShort, local, num } from '../i18n.js?v=22494b868a';
+import { toDate, plus, range, weekday, weekStart } from '../dates.js?v=22494b868a';
+import { band, BONUS } from '../score.js?v=22494b868a';
+import { badge, bloom, esc, WEEK_TINT, icon, iconButton, hue, tip, tone } from '../ui.js?v=22494b868a';
+import { living, sample, world } from '../world.js?v=22494b868a';
+import { lineOf } from '../lines.js?v=22494b868a';
 
 export const startCard = () => `<section class="start">${badge('leaf', 60, 'huge')}<h2>${t.startTitle}</h2><p>${t.startText}</p><div class="actions"><button type="button" class="main" data-do="new-topic">${t.addTopic}</button><button type="button" class="line" data-do="bulk">${t.startMany}</button></div></section>`;
 
