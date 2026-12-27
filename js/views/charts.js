@@ -1,7 +1,7 @@
 // Chart drawings. Every colour is the progress scale; every chart reads right-to-left in Arabic.
-import { t, lang } from '../i18n.js?v=d17591ce61';
-import { band } from '../score.js?v=d17591ce61';
-import { esc, hue, tip, tone } from '../ui.js?v=d17591ce61';
+import { t, lang } from '../i18n.js?v=a4e798fa52';
+import { band } from '../score.js?v=a4e798fa52';
+import { esc, hue, tip, tone } from '../ui.js?v=a4e798fa52';
 export const tell = (label, p) => `${label}: ${p == null ? t.noRecord : `${p}%`}`;
 const flip = (x) => (lang === 'ar' ? 100 - x : x), f = (n) => +n.toFixed(2);
 

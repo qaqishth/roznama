@@ -1,5 +1,5 @@
 // The day as a garden: bare and colourless at first; every finished task plants something, every finished topic builds something.
-import { esc } from './ui.js?v=d17591ce61';
+import { esc } from './ui.js?v=a4e798fa52';
 
 const leafy = (y, c = '#6fb27a') => `<path d="M30 ${y}c-9 1-13-4-13-11 8 0 13 4 13 11ZM30 ${y - 5}c9 1 13-4 13-11-8 0-13 4-13 11Z" fill="${c}"/>`;
 const stem = (top, y = 52) => `<path d="M30 60V${top}" stroke="#569a65" stroke-width="2.600" stroke-linecap="round" fill="none"/>${leafy(y)}`;
@@ -50,22 +50,35 @@ export function living(book, day) {
     list.forEach((x, i) => { if (book.at(x, day).done >= 1 && !book.at(x, day).x) items.push({ id: x.id, art: kin[i % kin.length], slot }); slot++; });
     if (list.length && book.topicOn(p, day).tasks && book.topicOn(p, day).share >= 1) big.push({ id: p.id, art: BIG[p.icon] || 'well', at });
   });
-  return { items, big, slots: Math.max(slot, 12), of: Math.max(topics.length, 5) };
+  const c = book.tally(day); return { items, big, slots: Math.max(slot, 12), of: Math.max(topics.length, 5), glass: { n: c.done + c.x + c.open, done: c.done } };
 }
 const SHOW = ['poppy', 'daisyW', 'rabbit', 'wheat', 'sunflower', 'butterfly', 'cypress', 'sheep', 'corn', 'poppies', 'deer', 'bird', 'bush', 'daisyY', 'hedgehog', 'pine', 'bee', 'herb', 'mushroom', 'fox'];
 /** a made-up garden for pages that have no day of their own */
 export const sample = (p) => ({ slots: 20, of: 6, items: SHOW.slice(0, Math.round(p / 5)).map((a, slot) => ({ id: `s${slot}`, art: a, slot })), big: ['mosque', 'olive', 'bench', 'mill', 'oak', 'house'].slice(0, Math.floor(p / 16)).map((a, at) => ({ id: `b${at}`, art: a, at })) });
 
 const put = (name, cls, style, id) => `<svg class="life ${cls}" viewBox="0 0 60 60" style="${style}" data-life="${esc(id)}">${ART[name]}</svg>`;
-/* a stained-glass window: hills below, a sun in the middle, sky around it. Every pane has the score it lights up at */
-const PANES = (() => {
-  const cx = 500, cy = 112, out = [], pt = (r, a) => { const t = (a * Math.PI) / 180; return `${(cx + r * Math.cos(t)).toFixed(1)} ${(cy + r * Math.sin(t)).toFixed(1)}`; }, sky = ['#8fc1cf', '#a9d0d6', '#6fa9bd', '#bcdcd9'], warm = ['#f0c562', '#e9a94e', '#f4d588', '#e08b4a'], N = 16, S = 180 / N;
-  [[36, 76], [76, 185], [185, 620]].forEach(([r1, r2], j) => { for (let i = 0; i < N; i++) { const a = 180 + i * S; out.push([`M${pt(r1, a)}L${pt(r2, a)}L${pt(r2, a + S)}L${pt(r1, a + S)}Z`, j === 0 ? warm[i % 4] : j === 1 ? (i % 2 ? '#f6e2ae' : '#c9e0d4') : sky[i % 4], j === 0 ? 30 + ((i * 7) % 16) : j === 1 ? 44 + ((i * 7) % 16) * 1.6 : 54 + ((i * 5) % 16) * 2.7]); } });
-  const wave = (x, y, k) => y + 10 * Math.sin(x / 96 + k);
-  [[110, 138, ['#7fa88f', '#94b99a', '#6f9c86']], [138, 168, ['#4f8d6d', '#6aa27a', '#3f7c60']], [168, 206, ['#c98b45', '#2f6b52', '#b86a42', '#d7a552']]].forEach(([y1, y2, c], k) => { for (let x = -10, n = 0; x < 1010; n++) { const e = x + 60 + ((n * 37 + k * 23) % 36), m = (x + e) / 2, up = (z) => (k ? wave(z, y1, k) : 112).toFixed(1), dn = (z) => (k === 2 ? 214 : wave(z, y2, k + 1)).toFixed(1); out.push([`M${x} ${up(x)}Q${m} ${up(m)} ${e} ${up(e)}L${e + 7} ${dn(e + 7)}Q${m} ${dn(m)} ${x + 7} ${dn(x + 7)}Z`, c[n % c.length], Math.max(0, (2 - k) * 13 + ((n * 41) % 17) - 1)]); x = e; } });
-  out.push(['M464 112a36 36 0 0 1 72 0q-36 11-72 0Z', '#f2b63c', 38]); return out;
-})();
-const WINDOW = `<svg class="panes" viewBox="0 0 1000 206" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${PANES.map(([d, c, o]) => `<path d="${d}" class="off-g"/><path d="${d}" class="on-g" style="--o:${o.toFixed(1)};fill:${c}"/>`).join('')}</svg>`;
-export function world(p, _, body, cls = '') {
-  return `<div class="world glass-h ${cls} ${p >= 100 ? 'full' : ''}" data-glide="land${cls}" data-g="${p || 0}" style="--g:${p || 0}">${WINDOW}<div class="in-world">${body}</div></div>`;
+/* a stained-glass window: hills below, a sun in the middle, sky around it. It has exactly as many pieces of glass as the
+   day has tasks (up to a hundred), and each finished task colours one */
+const SKY = ['#8fc1cf', '#a9d0d6', '#6fa9bd', '#bcdcd9'], WARM = ['#f0c562', '#e9a94e', '#f4d588', '#e08b4a'], RAY = ['#f6e2ae', '#c9e0d4', '#f4d588'], LAND = [['#7fa88f', '#94b99a', '#6f9c86'], ['#4f8d6d', '#6aa27a', '#3f7c60'], ['#c98b45', '#2f6b52', '#b86a42', '#d7a552']];
+const cut = new Map(), jit = (n, k) => ((n * 37 + k * 61 + 17) % 23) / 23 - 0.5; // uneven like hand-cut glass, but the same every time
+export function pieces(n, W = 1000) {
+  n = Math.max(3, Math.min(100, Math.round(n))); const id = `${n}|${W}`; if (cut.has(id)) return cut.get(id);
+  // the sky opens from the sun's circle to the frame itself, so no piece ever falls outside the picture
+  const cx = W / 2, cy = 112, out = [], pt = (f, a) => { const t = (a * Math.PI) / 180; return `${(cx + (36 + f * (cx - 36)) * Math.cos(t)).toFixed(1)} ${(cy + (36 + f * 76) * Math.sin(t)).toFixed(1)}`; };
+  const arc = (f, a, b) => { const l = [a]; for (let d = Math.floor(a / 6) * 6 + 6; d < b; d += 6) l.push(d); l.push(b); return l.map((x) => pt(f, x)); };
+  const left = n - 1, land = Math.max(1, Math.round(left * 0.42)), sky = left - land, rows = land < 5 ? 1 : land < 12 ? 2 : 3, rings = sky < 5 ? 1 : sky < 14 ? 2 : sky < 34 ? 3 : 4;
+  const share = (total, parts) => { const sum = parts.reduce((a, b) => a + b, 0), r = parts.map((p) => Math.max(1, Math.floor((total * p) / sum))); let k = r.length - 1; for (let d = total - r.reduce((a, b) => a + b, 0); d !== 0; d -= Math.sign(d)) { r[k] += Math.sign(d); k = (k + r.length - 1) % r.length; } return r; };
+  const edges = [[0, 1.7], [0, 0.42, 1.7], [0, 0.26, 0.6, 1.7], [0, 0.2, 0.45, 0.74, 1.7]][rings - 1], per = share(sky, [[1], [2, 4], [3, 4, 5], [4, 5, 6, 7]][rings - 1]);
+  per.forEach((m, j) => { const at = Array.from({ length: m + 1 }, (_, i) => (i === 0 ? 180 : i === m ? 360 : 180 + (180 / m) * (i + jit(i, j) * 0.42))), c = rings > 1 && j === 0 ? WARM : j < rings - 1 ? RAY : SKY; for (let i = 0; i < m; i++) out.push([`M${arc(edges[j], at[i], at[i + 1]).join('L')}L${arc(edges[j + 1], at[i], at[i + 1]).reverse().join('L')}Z`, c[(i + j) % c.length], 60 + j * 14 + (jit(i, j + 5) + 0.5) * 26]); });
+  const wave = (x, y, k) => (k === 0 ? y : k === rows ? 216 : y + 9 * Math.sin(x / 96 + k)), ys = [[112, 216], [112, 154, 216], [112, 138, 168, 216]][rows - 1], wide = share(land, [[1], [4, 4], [4, 4, 5]][rows - 1]);
+  wide.forEach((m, k) => { const at = Array.from({ length: m + 1 }, (_, i) => (i === 0 ? -10 : i === m ? W + 10 : (W / m) * (i + jit(i, k + 9) * 0.4))), c = LAND[rows === 1 ? 1 : rows === 2 ? k + 1 : k]; for (let i = 0; i < m; i++) { const [a, b] = [at[i], at[i + 1]], lean = (z) => (z <= -10 || z >= W + 10 ? z : z + 8), y = (z, w) => wave(z, ys[w], w).toFixed(1), mid = (a + b) / 2; out.push([`M${a.toFixed(1)} ${y(a, k)}Q${mid.toFixed(1)} ${y(mid, k)} ${b.toFixed(1)} ${y(b, k)}L${lean(b).toFixed(1)} ${y(lean(b), k + 1)}Q${mid.toFixed(1)} ${y(mid, k + 1)} ${lean(a).toFixed(1)} ${y(lean(a), k + 1)}Z`, c[i % c.length], (rows - k) * 13 + (jit(i, k + 2) + 0.5) * 22]); } });
+  out.push([`M${cx - 36} 112a36 36 0 0 1 72 0Z`, '#f2b63c', 58]);
+  const order = out.map((x, i) => [x[2], i]).sort((a, b) => a[0] - b[0] || a[1] - b[1]); order.forEach(([, i], rank) => { out[i][2] = rank; }); // from the ground up
+  cut.set(id, out); return out;
+}
+const pane = (n, W) => `<svg class="panes" viewBox="0 0 ${W} 206" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${pieces(n, W).map(([d, c, o]) => `<path d="${d}" class="off-g"/><path d="${d}" class="on-g" style="--o:${o * 10};fill:${c}"/>`).join('')}</svg>`;
+/** `glass` is { n, done }: how many pieces there are and how many are coloured; without it the picture follows the score */
+export function world(p, load, body, cls = '') {
+  const { n, done } = load?.glass || { n: 40, done: Math.round((p || 0) * 0.4) }, size = Math.max(3, Math.min(100, n)), lit = done >= n && n ? size : Math.min(size - 1, n > 100 ? Math.floor((done / n) * 100) : done), g = Math.max(0, lit) * 10;
+  return `<div class="world glass-h ${cls} ${p >= 100 ? 'full' : ''}" data-glide="land${cls}" data-g="${g}" style="--g:${g}">${pane(n, innerWidth < 560 || cls ? 380 : 1000)}<div class="in-world">${body}</div></div>`;
 }

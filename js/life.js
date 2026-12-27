@@ -1,8 +1,8 @@
 // Calculations behind the built-in topics: calories and weight, salary and spending, books, goals, medals.
 // No DOM here. Health figures are estimates (Mifflin-St Jeor, 7700 kcal per kg), kept inside safe limits.
-import { iso, plus, range, toDate, weekday, weekStart } from './dates.js?v=d17591ce61';
-import { mean } from './score.js?v=d17591ce61';
-import { PRAYERS } from './core.js?v=d17591ce61';
+import { iso, plus, range, toDate, weekday, weekStart } from './dates.js?v=a4e798fa52';
+import { mean } from './score.js?v=a4e798fa52';
+import { PRAYERS } from './core.js?v=a4e798fa52';
 
 const KCAL_PER_KG = 7700, ACTIVITY = { low: 1.2, mid: 1.375, high: 1.55 };
 /** centimetres lost for each kilo, roughly */
@@ -30,7 +30,7 @@ export class Life {
   /** the day expectations are counted from: today, or the first day when that is still ahead */
   get base() { const s = this.s.plans?.start?.day; return s && s > this.now ? s : this.now; }
   value(id, day) { return Math.max(0, this.s.days[day]?.[id] || 0); }
-  limit(kind, day) { return kind === 'project' ? this.workOn(day)?.target ?? null : kind === 'calories' ? this.health(day)?.limit ?? null : kind === 'protein' ? this.health(day)?.protein ?? null : this.money(day)?.limit ?? null; }
+  limit(kind, day) { return kind === 'project' ? this.workOn(day)?.target ?? null : kind === 'books' ? this.readOn(day)?.target ?? null : kind === 'shift' ? this.shiftOn(day)?.target ?? null : kind === 'calories' ? this.health(day)?.limit ?? null : kind === 'protein' ? this.health(day)?.protein ?? null : this.money(day)?.limit ?? null; }
 
   /* ---- body ---- */
   weights() { return this.keep('w', () => Object.values(this.s.weights).sort((a, b) => (a.id < b.id ? -1 : 1))); }
@@ -177,9 +177,20 @@ export class Life {
     else { const now = this.book(); for (const b of now ? [now, ...this.books().filter((x) => !x.finished && x.id !== now.id)] : []) { const take = Math.min(d, b.pages - b.read), id = `${day}-${b.id}`; if (take > 0) out[id] = { id, day, book: b.id, order: order++, n: (this.s.reads?.[id]?.n || 0) + take }; d -= take; if (d <= 0) break; } }
     return Object.values(out);
   }
+  /* ---- every book on the list by one date: what is left, shared by the days that are left ---- */
+  readOn(day) {
+    const p = this.s.plans?.reading; if (!p || day < p.from) return null;
+    return this.keep(`rd${day}`, () => { const list = Object.values(this.s.books).filter((b) => !b.skip), size = Object.fromEntries(list.map((b) => [b.id, b.pages])), got = {}; for (const b of list) got[b.id] = Math.min(b.pages, b.already || 0); const total = list.reduce((a, b) => a + b.pages - got[b.id], 0); let read = 0; for (const r of this.reads()) if (r.day < day && size[r.book]) { const n = Math.min(r.n, size[r.book] - got[r.book]); got[r.book] += n; read += n; }
+      const left = total - read, days = range(day, day > p.end ? plus(day, 29) : p.end).length, all = range(p.from, p.end).length, due = Math.min(total, (total / all) * (range(p.from, day).length - 1)); return left > 0 ? { left, days, total, target: Math.ceil(left / days), gap: Math.round(read - due) } : null; });
+  }
+  /* ---- working hours: extra hours are kept, and only hours already kept can shorten a later day ---- */
+  shiftOn(day) {
+    const task = Object.values(this.s.tasks).find((x) => x.flex === 'shift'), from = task?.sched?.[0]?.from; if (!task || day < from) return null; const off = this.s.topics[task.topic]?.off || [], base = task.hours || 8;
+    return this.keep(`sh${day}`, () => { let kept = 0; for (let d = from; d < day; d = plus(d, 1)) { const v = this.s.days[d] || {}; if (v[`off:${task.id}`]) continue; kept = Math.max(0, kept + Math.max(0, v[task.id] || 0) - (off.includes(weekday(d)) ? 0 : base)); } kept = Math.round(kept * 100) / 100; const free = off.includes(weekday(day)); return { base, kept, free, target: free ? null : Math.max(0, base - kept) }; });
+  }
   /** this year's reading: every book that isn't left out and wasn't finished in an earlier year */
   yearBooks() {
-    const { from, to } = this.window('year'), list = this.books().filter((b) => !b.skip && !(b.finished && b.finished < from)), total = list.reduce((a, b) => a + b.pages, 0), read = list.reduce((a, b) => a + b.read, 0), left = total - read;
+    const { from, to: last } = this.window('year'), to = this.s.plans?.reading?.end > last ? this.s.plans.reading.end : last, list = this.books().filter((b) => !b.skip && !(b.finished && b.finished < from)), total = list.reduce((a, b) => a + b.pages, 0), read = list.reduce((a, b) => a + b.read, 0), left = total - read;
     return { list, total, read, left, done: list.filter((b) => b.finished).length, pct: total ? Math.min(100, Math.floor((read / total) * 100)) : 0, eta: this.etaFor(left), need: Math.ceil(left / range(this.now, to).length), end: to };
   }
 
@@ -233,7 +244,7 @@ export class Life {
   }
   /** what keeping the plan brings by the end of the month, or of the next one when this one is nearly over */
   ahead() {
-    const d = toDate(this.now), endOf = (k) => iso(new Date(d.getFullYear(), d.getMonth() + k + 1, 0, 12)), end = range(this.now, endOf(0)).length > 7 ? endOf(0) : endOf(1), n = range(this.base, end).length - 1, o = this.outlook(), kg = o?.losing && o.left > 0 ? +Math.min(o.left, (o.month * n) / 30).toFixed(1) : 0, pages = (this.s.tasks.pages?.sched?.at(-1)?.target || 0) * n, rows = this.forecast().filter((r) => r.from <= end);
+    const d = toDate(this.now), endOf = (k) => iso(new Date(d.getFullYear(), d.getMonth() + k + 1, 0, 12)), end = range(this.now, endOf(0)).length > 7 ? endOf(0) : endOf(1), n = range(this.base, end).length - 1, o = this.outlook(), kg = o?.losing && o.left > 0 ? +Math.min(o.left, (o.month * n) / 30).toFixed(1) : 0, pages = ((this.s.tasks.pages?.flex === 'books' ? this.readOn(this.base)?.target : this.s.tasks.pages?.sched?.at(-1)?.target) || 0) * n, rows = this.forecast().filter((r) => r.from <= end);
     return { end, n, kg, waist: +(kg * CM.waist).toFixed(1), pages, pay: rows.flatMap((r) => r.got).filter((g) => !this.s.wishes[g.id]?.rest).slice(0, 2) };
   }
 

@@ -1,10 +1,10 @@
 // Drawn scenes inside the topics: the library, the body month by month, and the piggy bank.
-import { t, cash, dLong, dMonth, dShort, lang, num } from './i18n.js?v=d17591ce61';
-import { weekday } from './dates.js?v=d17591ce61';
-import { band } from './score.js?v=d17591ce61';
-import { CM, REWARD } from './life.js?v=d17591ce61';
-import { badge, esc, icon, iconButton, tip, tone } from './ui.js?v=d17591ce61';
-import { ART } from './world.js?v=d17591ce61';
+import { t, cash, dLong, dMonth, dShort, lang, num } from './i18n.js?v=a4e798fa52';
+import { weekday } from './dates.js?v=a4e798fa52';
+import { band } from './score.js?v=a4e798fa52';
+import { CM, REWARD } from './life.js?v=a4e798fa52';
+import { badge, esc, icon, iconButton, tip, tone } from './ui.js?v=a4e798fa52';
+import { ART } from './world.js?v=a4e798fa52';
 
 const seedOf = (s) => [...String(s)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 9973, 7);
 const CLOTH = 7; // cloth colours for the covers, set in the stylesheet
@@ -24,14 +24,14 @@ function spine(b, current) {
   const k = seedOf(b.id + b.title), p = pct(b), w = Math.round(Math.min(58, 32 + b.pages / 22)), h = 128 + (k % 5) * 9;
   return `<li class="${current ? 'now' : ''} ${b.finished ? 'full' : ''}"><button type="button" class="spine ${b.look ? 'own' : `c${b.tone}`} d${k % 3}" id="bk-${esc(b.id)}" data-do="book" data-id="${esc(b.id)}" style="${dress(b.look) || ''}width:${w}px;height:${h}px" aria-label="${esc(b.title)}: ${b.finished ? t.doneOn(dShort(b.finished)) : t.pageOf(b.read, b.pages)}" title="${esc(b.title)}"><b>${esc(b.title)}</b>${b.finished || !b.read ? '' : `<span class="ribbon">${p}%</span>`}</button></li>`;
 }
-const shelf = (title, list, current, empty, props) => `<section class="row-s"><ul>${list.map((b) => spine(b, b.id === current)).join('') || `<li class="none">${empty}</li>`}${props}</ul><h3>${title}</h3></section>`;
+const shelf = (title, list, current, empty, props) => `<section class="row-s"><ul>${list.map((b) => spine(b, b.id === current)).join('') || `<li class="none">${empty}</li>`}${props}</ul>${title ? `<h3>${title}</h3>` : '<h3 aria-hidden="true">&nbsp;</h3>'}</section>`;
 export function library(life, today, target) {
   const list = life.books().map((x, i) => ({ ...x, tone: i % CLOTH })), now = life.book(), b = now && { ...now, tone: list.find((x) => x.id === now.id).tone }, done = list.filter((x) => x.finished).sort((a, c) => (a.finished < c.finished ? -1 : 1)), open = list.filter((x) => !x.finished), k = b && seedOf(b.id + b.title);
   return `<section class="library w12">
     <div class="nook">${b ? `<button type="button" class="cover ${b.look ? 'own' : `c${b.tone}`} d${k % 3}" style="${dress(b.look) || ''}" data-do="book" data-id="${esc(b.id)}" aria-label="${esc(b.title)}"><b>${esc(b.title)}</b><i></i></button><div class="reading"><h2>${t.rNow}</h2><p><b>${pct(b)}%</b> ${t.pageOf(num(b.read), num(b.pages))}</p>
       <div class="step big" ${tone(target ? Math.min(100, (today / target) * 100) : today ? 100 : 0)}>${iconButton('minus', t.less, 'data-do="turn" data-by="-1"')}<span><b>${num(today)}</b> ${t.rTodayPages}</span>${iconButton('plus', t.moreOne, 'data-do="turn" data-by="1"')}<button type="button" class="five" data-do="turn" data-by="5">+5</button></div>
       <p class="fore">${b.eta ? `${t.bookEta(`<b>${dShort(b.eta)}</b>`)}${t.comma}${t.paceIs(num(b.pace, 1))}` : t.noPace}</p></div>` : `<div class="reading"><h2>${list.length ? t.rAllDone : t.rNone}</h2><p>${t.rPick}</p></div>`}</div>
-    <div class="shelves">${open.length > 14 && open.some((x) => x.skip) ? shelf(t.shelfYear(open.filter((x) => !x.skip).length), open.filter((x) => !x.skip), b?.id, t.shelfOpenNone, thing('cat', 'cat')) + shelf(t.shelfLater(open.filter((x) => x.skip).length), open.filter((x) => x.skip), b?.id, '', '') : shelf(t.shelfOpen(open.length), open, b?.id, t.shelfOpenNone, thing('cat', 'cat'))}${shelf(t.shelfDone(done.length), done, null, t.shelfDoneNone, thing('plant'))}</div>
+    <div class="shelves">${open.length > 14 && open.some((x) => x.skip) ? shelf(t.shelfYear(open.filter((x) => !x.skip).length), open.filter((x) => !x.skip), b?.id, t.shelfOpenNone, thing('cat', 'cat')) + shelf(t.shelfLater(open.filter((x) => x.skip).length), open.filter((x) => x.skip), b?.id, '', '') : (() => { const n = Math.max(1, Math.ceil(open.length / 18)), per = Math.ceil(open.length / n); return Array.from({ length: n }, (_, i) => shelf(i ? '' : t.shelfOpen(open.length), open.slice(i * per, (i + 1) * per), b?.id, t.shelfOpenNone, i === n - 1 ? thing('cat', 'cat') : '')).join(''); })()}${shelf(t.shelfDone(done.length), done, null, t.shelfDoneNone, thing('plant'))}</div>
     <div class="lib-b"><button type="button" class="main" id="add-book" data-do="plan" data-kind="book">${t.addBook}</button><button type="button" class="line" id="year-books" data-do="year-books">${t.yearPick}</button></div></section>`;
 }
 

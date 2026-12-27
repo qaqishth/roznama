@@ -1,5 +1,5 @@
 // The online site: accounts and data live in Supabase, and the database itself keeps every account apart.
-import { OnlineStore } from './online.js?v=d17591ce61';
-import { URL, KEY } from './config.js?v=d17591ce61';
+import { OnlineStore } from './online.js?v=a4e798fa52';
+import { URL, KEY } from './config.js?v=a4e798fa52';
 export const store = new OnlineStore(window.supabase.createClient(URL, KEY, { auth: { storageKey: 'roznama-session', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }));
 export const finish = () => { store.open(); };

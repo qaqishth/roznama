@@ -1,18 +1,18 @@
-import { t, cash, lang, local, setLang, dLong } from './i18n.js?v=d17591ce61';
-import { plus, today } from './dates.js?v=d17591ce61';
-import { Book, band, endRun, isFinished, lastRun, planToday, sendBack } from './score.js?v=d17591ce61';
-import { finish, store } from './setup.js?v=d17591ce61';
-import { actions as guideActions, add as guideAdd, guideView, setOff, tour } from './guide.js?v=d17591ce61';
-import { Life } from './life.js?v=d17591ce61';
-import { notices } from './notices.js?v=d17591ce61';
-import { $, burst, dayIcon, esc, floatUp, glide, icon, logo, roll, toast, tone } from './ui.js?v=d17591ce61';
-import { bellForm, lineForm, projItemForm, moneyFlatForm, payForm, sizesForm, wishForm, billForm, bookForm, bulkForm, extraForm, mealsForm, recapForm, closeDialog, detailsForm, goalForm, logForm, openDialog, planForm, restoreFocus, taskForm, topicForm, weighForm, yearForm } from './forms.js?v=d17591ce61';
-import { newId } from './store.js?v=d17591ce61';
-import { enableDrag } from './drag.js?v=d17591ce61';
-import { dayView, tick } from './views/day.js?v=d17591ce61';
-import { topicsView } from './views/topics.js?v=d17591ce61';
-import { progressView, tell } from './views/progress.js?v=d17591ce61';
-import { gateView, profileView, tools } from './views/other.js?v=d17591ce61';
+import { t, cash, lang, local, setLang, dLong } from './i18n.js?v=a4e798fa52';
+import { plus, today } from './dates.js?v=a4e798fa52';
+import { Book, band, endRun, isFinished, lastRun, planToday, sendBack } from './score.js?v=a4e798fa52';
+import { finish, store } from './setup.js?v=a4e798fa52';
+import { actions as guideActions, add as guideAdd, guideView, setOff, tour } from './guide.js?v=a4e798fa52';
+import { Life } from './life.js?v=a4e798fa52';
+import { notices } from './notices.js?v=a4e798fa52';
+import { $, burst, dayIcon, esc, floatUp, glide, icon, logo, roll, toast, tone } from './ui.js?v=a4e798fa52';
+import { bellForm, lineForm, projItemForm, moneyFlatForm, payForm, sizesForm, wishForm, billForm, bookForm, bulkForm, extraForm, mealsForm, recapForm, closeDialog, detailsForm, goalForm, logForm, openDialog, planForm, restoreFocus, taskForm, topicForm, weighForm, yearForm } from './forms.js?v=a4e798fa52';
+import { newId } from './store.js?v=a4e798fa52';
+import { enableDrag } from './drag.js?v=a4e798fa52';
+import { dayView, tick } from './views/day.js?v=a4e798fa52';
+import { topicsView } from './views/topics.js?v=a4e798fa52';
+import { progressView, tell } from './views/progress.js?v=a4e798fa52';
+import { gateView, profileView, tools } from './views/other.js?v=a4e798fa52';
 
 const GATES = ['signin', 'signup', 'forgot', 'sent', 'full', 'confirm'], PAGES = ['today', 'topics', 'progress', 'profile'];
 const app = {
@@ -117,7 +117,7 @@ function setState(x, next) {
 }
 /* pages also move the book being read */
 function mark(id, v) { if (id === 'pages') { const moved = app.life.allot(app.day, Math.max(0, v || 0)); if (moved.length) store.putAll('reads', moved); } store.mark(app.day, id, v); }
-const setCount = (id, v) => mark(id, Math.max(0, Math.round(v) || 0));
+const setCount = (id, v) => mark(id, Math.max(0, (app.task(id)?.flex === 'shift' ? Math.min(24, Math.round(v * 4) / 4) : Math.round(v)) || 0));
 const ROOMS = { read: 'read', food: 'body', sport: 'body', money: 'money' };
 function download() {
   const cell = (v) => `"${String(v ?? '').replace(/^[=+@-](?!\d)/, "'$&").replace(/"/g, '""')}"`, name = (x) => local(store.topics[x.topic]?.name), rows = [[t.today, t.topic, t.task, t.cTotal]];

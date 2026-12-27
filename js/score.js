@@ -4,12 +4,12 @@
 //                 its value for a day lives in days[date][taskId]; -1 means X.
 // One-off task:   runs = [{ from, to, end: null|done|x|back }], the spans it sat on "today".
 // Every topic is worth the same share of the day; inside it, the day's tasks share equally.
-import { plus, range, toDate, lastOfMonth, weekday, iso } from './dates.js?v=d17591ce61';
+import { plus, range, toDate, lastOfMonth, weekday, iso } from './dates.js?v=a4e798fa52';
 
 export const BONUS = 5; // points a day gets when extra money was put aside; not putting any never costs a point
 /** the bill date a day belongs to: shown from 3 days before, until the next one comes up */
-export function billDue(t, day) {
-  const d = toDate(plus(day, 3)), make = (y, m) => { const last = new Date(y, m + 1, 0).getDate(); return iso(new Date(y, m, Math.min(t.dom, last), 12)); };
+export function billDue(t, day, lead = 3) {
+  const d = toDate(plus(day, lead)), make = (y, m) => { const last = new Date(y, m + 1, 0).getDate(); return iso(new Date(y, m, Math.min(t.dom, last), 12)); };
   let due = make(d.getFullYear(), d.getMonth()); if (due > iso(d)) due = make(d.getFullYear(), d.getMonth() - 1);
   return due >= t.from ? due : null;
 }
@@ -53,6 +53,8 @@ export class Book {
   asked(t, day) {
     if (this.days[day]?.[`off:${t.id}`]) return null; // taken off this day only
     if (t.type === 'bill') {
+      // a bill with days of grace: a task on its own day, waiting a few more, and never a point lost
+      if (t.grace) { const due = billDue(t, day, 0), last = due && plus(due, t.grace), paid = due && t.paid?.[due]; if (!due || (paid ? paid.day !== day : day > last)) return null; return { bill: due, last, amount: t.amount, late: false, x: false, done: paid ? 1 : 0, out: !paid, bonus: false }; }
       const due = billDue(t, day), paid = due && t.paid?.[due]; if (!due || (paid && paid.day !== day && paid.day < day)) return null;
       const done = paid && paid.day === day ? 1 : 0; return { bill: due, amount: t.amount, late: day > due, x: false, done, out: !!t.saving || (!done && day < due), bonus: !!t.saving };
     }
@@ -67,7 +69,7 @@ export class Book {
         const target = this.limitOf(t.limit, day), logged = raw != null && !x;
         return { plan: { ...plan, unit: t.unit, target, limit: true }, value, logged, x, out: false, over: logged && target != null && value > target, done: !logged ? 0 : target == null || value <= target ? 1 : target <= 0 ? 0 : Math.max(0, 1 - (value - target) / (target * 0.5)) };
       }
-      return { plan, value, x, out: false, done: value <= 0 ? 0 : plan.unit && plan.target ? Math.min(1, value / plan.target) : 1 };
+      return { plan, value, x, out: false, done: value <= 0 ? (t.flex === 'shift' && plan.target === 0 && !x ? 1 : 0) : plan.unit && plan.target ? Math.min(1, value / plan.target) : 1 };
     }
     const run = this.runOn(t, day);
     if (!run) return null;
@@ -78,14 +80,14 @@ export class Book {
     const key = `${p.id}|${day}`;
     if (!this.memo.has(key)) {
       const all = this.of(p.id).map((t) => this.at(t, day)).filter(Boolean), free = this.freeOn(p.id, day), counted = all.filter((a) => (free ? !a.x : !a.out));
-      this.memo.set(key, { tasks: all.length, counted: counted.length, share: counted.length ? counted.reduce((s, a) => s + a.done, 0) / counted.length : 0 });
+      this.memo.set(key, { tasks: all.length, counted: counted.length, idle: !!all.length && !counted.length && all.every((a) => a.out && !a.x), share: counted.length ? counted.reduce((s, a) => s + a.done, 0) / counted.length : 0 });
     }
     return this.memo.get(key);
   }
   active(day) { return this.topics.filter((p) => p.from <= day); }
   day(day) {
     const key = `#${day}`;
-    if (!this.memo.has(key)) { const a = this.active(day).filter((p) => !this.freeOn(p.id, day) && !(p.later && !this.of(p.id).some((t) => this.at(t, day)))); // a topic whose tasks come as they come only counts on days that have some
+    if (!this.memo.has(key)) { const a = this.active(day).filter((p) => !this.freeOn(p.id, day) && !this.topicOn(p, day).idle && !(p.later && !this.of(p.id).some((t) => this.at(t, day)))); // a topic with only optional tasks that day is left out; a topic whose tasks come as they come only counts on days that have some
       this.memo.set(key, a.length ? Math.min(100, Math.round((a.reduce((s, p) => s + this.topicOn(p, day).share, 0) / a.length) * 100) + (this.bonusOn(day) ? BONUS : 0) + (this.freeWork(day) ? BONUS : 0)) : null); }
     return this.memo.get(key);
   }
@@ -93,7 +95,7 @@ export class Book {
   bonusOn(day) { return this.tasks.some((t) => { if (!t.bonus && !t.saving) return false; const a = this.at(t, day); return !!a && a.done > 0; }); }
   /** still to do that day and worth points */
   open(t, day) { const a = this.at(t, day); return !!a && !a.x && !a.out && a.done < 1; }
-  topicPct(p, day) { if (p.from > day) return null; const s = this.topicOn(p, day); return (p.later && !s.tasks) || (!s.share && this.freeOn(p.id, day)) ? null : s.share * 100; }
+  topicPct(p, day) { if (p.from > day) return null; const s = this.topicOn(p, day); return s.idle || (p.later && !s.tasks) || (!s.share && this.freeOn(p.id, day)) ? null : s.share * 100; }
   streak(t) {
     let n = 0;
     for (let d = this.now, i = 0; i < 730; d = plus(d, -1), i++) { const a = this.at(t, d); if (!a || (a.out && !a.x)) continue; if (a.done >= 1) n++; else if (d !== this.now || a.x) break; }

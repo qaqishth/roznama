@@ -1,10 +1,10 @@
-import { t, cash, dLong, dMonth, dShort, local, num } from '../i18n.js?v=d17591ce61';
-import { iso, plus, range, toDate, weekday, weekStart, WEEK } from '../dates.js?v=d17591ce61';
-import { band, isFinished, mean, scheduleOn } from '../score.js?v=d17591ce61';
-import { CATEGORIES } from '../core.js?v=d17591ce61';
-import { badge, esc, icon, hue, iconButton, heatKey, ring, tip, tone } from '../ui.js?v=d17591ce61';
-import { arcs, bars, bubbles, curve, flower, gauge, lines, outcome, palette, parts, rose, spark, tell, wave } from './charts.js?v=d17591ce61';
-import { board, bodyScene, library, monthsAhead, payPlan, piggy, rings, shop, totalCards, trail } from '../scenes.js?v=d17591ce61';
+import { t, cash, dLong, dMonth, dShort, local, num } from '../i18n.js?v=a4e798fa52';
+import { iso, plus, range, toDate, weekday, weekStart, WEEK } from '../dates.js?v=a4e798fa52';
+import { band, isFinished, mean, scheduleOn } from '../score.js?v=a4e798fa52';
+import { CATEGORIES } from '../core.js?v=a4e798fa52';
+import { badge, esc, icon, hue, iconButton, heatKey, ring, tip, tone } from '../ui.js?v=a4e798fa52';
+import { arcs, bars, bubbles, curve, flower, gauge, lines, outcome, palette, parts, rose, spark, tell, wave } from './charts.js?v=a4e798fa52';
+import { board, bodyScene, library, monthsAhead, payPlan, piggy, rings, shop, totalCards, trail } from '../scenes.js?v=a4e798fa52';
 export { tell };
 export const TABS = ['all', 'deep', 'body', 'money', 'read', 'medals'];
 const card = (cls, title, body, side = '') => `<section class="card ${cls}"><header><h2>${title}</h2>${side}</header>${body}</section>`;
@@ -89,7 +89,7 @@ const pages = {
     ${card('w7', t.mCal, `<div class="days-grid">${days.map((d) => { const a = d <= book.now && spend ? book.at(spend, d) : null, p = a ? Math.round(a.done * 100) : null; return `<i data-band="${a?.logged ? (a.over ? 'w' : band(Math.max(1, p))) : 0}" ${tip(`${dShort(d)}: ${a?.logged ? cash(a.value) : t.noRecord}`)}>${toDate(d).getDate()}</i>`; }).join('')}</div><ul class="heat-key"><li><i class="k-full"></i><span>${t.calIn}</span></li><li><i class="k-over"></i><span>${t.calOver}</span></li><li><i class="k-zero"></i><span>${t.noRecord}</span></li></ul>`)}`;
   },
   read({ book, life }) {
-    const ds = recent(book.now), y = life.window('year').from, total = range(y, book.now).reduce((a, d) => a + life.value('pages', d), 0), target = scheduleOn(book.tasks.find((x) => x.id === 'pages') || {}, book.now)?.target;
+    const ds = recent(book.now), y = life.window('year').from, total = range(y, book.now).reduce((a, d) => a + life.value('pages', d), 0), plan = book.tasks.find((x) => x.id === 'pages') || {}, target = plan.flex === 'books' ? life.readOn(book.now < life.base ? life.base : book.now)?.target : scheduleOn(plan, book.now)?.target;
     const year = life.yearBooks();
     return `${library(life, life.value('pages', book.now), target)}
     ${card('w4 center', t.yearGoal, year.list.length ? `${gauge(year.pct, `${year.pct}%`, t.of(year.done, year.list.length) + ` ${t.booksW}`)}<p class="muted">${year.left ? [t.bookLeft(num(year.left)), year.need <= life.pace() * 3 && t.needDaily(year.need), year.eta && t.yearEta(dShort(year.eta))].filter(Boolean).join(t.comma) : t.st.reached}</p>` : nothing())}
