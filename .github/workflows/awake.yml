@@ -8,7 +8,8 @@ jobs:
   ping:
     runs-on: ubuntu-latest
     steps:
-      - run: for i in 1 2 3; do curl -fsS -X POST "$URL/rest/v1/rpc/has_room" -H "apikey: $KEY" -H 'Content-Type: application/json' -d '{}'; sleep 5; done
+      - run: |
+          for i in 1 2 3; do curl -fsS -X POST "$URL/rest/v1/rpc/has_room" -H "apikey: $KEY" -H "Content-Type: application/json" -d '{}'; echo; sleep 5; done
         env:
           URL: https://ipgapmfnhrlvjjyouxkd.supabase.co
           KEY: sb_publishable_PuW0ShXF3qj9dq-9mbgMLQ_hGviTGXs # public by design
