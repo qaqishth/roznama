@@ -1,9 +1,9 @@
-import { t, lang, cash, dFull, dLong, dShort, local, num } from '../i18n.js?v=ec0c51f660';
-import { toDate, plus, range, weekday, weekStart } from '../dates.js?v=ec0c51f660';
-import { band, BONUS } from '../score.js?v=ec0c51f660';
-import { badge, bloom, esc, WEEK_TINT, icon, iconButton, hue, tip, tone } from '../ui.js?v=ec0c51f660';
-import { living, sample, world } from '../world.js?v=ec0c51f660';
-import { lineOf } from '../lines.js?v=ec0c51f660';
+import { t, lang, cash, dFull, dLong, dShort, local, num } from '../i18n.js?v=4a3dc7e601';
+import { toDate, plus, range, weekday, weekStart } from '../dates.js?v=4a3dc7e601';
+import { band, BONUS } from '../score.js?v=4a3dc7e601';
+import { badge, bloom, esc, WEEK_TINT, icon, iconButton, hue, tip, tone } from '../ui.js?v=4a3dc7e601';
+import { living, sample, world } from '../world.js?v=4a3dc7e601';
+import { lineOf } from '../lines.js?v=4a3dc7e601';
 
 export const startCard = () => `<section class="start">${badge('leaf', 60, 'huge')}<h2>${t.startTitle}</h2><p>${t.startText}</p><div class="actions"><button type="button" class="main" data-do="new-topic">${t.addTopic}</button><button type="button" class="line" data-do="bulk">${t.startMany}</button></div></section>`;
 
@@ -57,6 +57,8 @@ function glass(task, a, id, name) {
 }
 /* the pages left and the days left for them */
 const pagesWhy = (life, day) => { const r = life.readOn(day); return r ? t.pagesLeft(num(r.left), num(r.days)) : ''; };
+/* one block for every hour of the day's work; the card itself is coloured only when they are all there */
+const hourBar = (a) => `<span class="hours" aria-hidden="true">${Array.from({ length: Math.ceil(a.plan.target) }, (_, i) => `<i style="--h:${Math.round(Math.max(0, Math.min(1, (a.value - i) / Math.min(1, a.plan.target - i))) * 100)}%"></i>`).join('')}</span>`;
 /* the hours kept from longer days */
 function hoursWhy(life, task, day) { const s = life.shiftOn(day), over = s && !s.free && life.value(task.id, day) > s.target ? Math.round((life.value(task.id, day) - s.target) * 100) / 100 : 0; return !s ? '' : over ? t.hoursOver(num(over, 2)) : s.kept && !s.free ? t.hoursKept(num(s.kept, 2)) : ''; }
 /* work longer than one day: how much of the whole thing is behind, today's minutes included */
@@ -78,10 +80,10 @@ function tile(book, life, task, day) {
   if (task.topic === 'vits' && task.type === 'rep' && !a.plan?.unit) return capsule(task, a, id, name);
   const state = a.x ? 'x' : a.done >= 1 ? 'done' : a.over ? 'over' : 'open';
   const square = (task.topic === 'pray' || task.topic === 'sleep') && task.type === 'rep' && !a.plan?.unit;
-  const counted = !!a.plan?.unit && !a.plan.auto && !a.plan.limit && !a.x, part = state === 'done' ? 100 : a.plan?.limit ? (a.over ? 100 : 0) : Math.round(a.done * 100), used = a.plan?.limit && a.logged && a.plan.target ? Math.min(100, Math.round((a.value / a.plan.target) * 100)) : null;
+  const counted = !!a.plan?.unit && !a.plan.auto && !a.plan.limit && !a.x, shift = task.flex === 'shift' && !a.free && a.plan?.target > 0 && !a.x, part = state === 'done' ? 100 : shift ? 0 : a.plan?.limit ? (a.over ? 100 : 0) : Math.round(a.done * 100), used = a.plan?.limit && a.logged && a.plan.target ? Math.min(100, Math.round((a.value / a.plan.target) * 100)) : null;
   return `<li class="tile is-${state} ${a.bonus ? 'is-bonus' : a.bill ? 'is-bill' : counted ? `is-count${task.flex === 'project' || task.flex === 'shift' ? ' is-long' : ''}` : square ? 'is-square' : ''}" data-band="${a.over ? 'w' : band(part)}"><i class="fill" data-glide="fill-${id}" data-g="${part}" style="--g:${part}"></i>
     <button type="button" class="face" id="c-${id}" data-do="tap" data-id="${id}" aria-pressed="${state === 'done'}" aria-label="${name}: ${t.state[state === 'over' ? 'x' : state]}" title="${esc(local(task.note) || t.tapDone)}"></button>
-    ${mark(task, a)}${task.id === 'pages' ? `<svg class="open-book" viewBox="0 0 44 32" aria-hidden="true"><path class="cv" d="M2 6c8-3 15-2 20 2 5-4 12-5 20-2v22c-8-3-15-2-20 2-5-4-12-5-20-2Z"/><path class="pg" d="M22 8c-5-4-11-4.500-17-2.500v18.500c6-2 12-1.500 17 2.500 5-4 11-4.500 17-2.500V5.500C33 3.500 27 4 22 8Z"/><path class="flip" d="M22 8c5-4 11-4.500 17-2.500v18.500c-6-2-12-1.500-17 2.500Z"/><path class="mid" d="M22 8v18.500"/></svg>` : ''}<div class="txt"><b>${name}</b><small>${sub(task, a, book, life, day)}</small>${task.whole || ''}${task.why ? `<span class="why">${task.why}</span>` : ''}</div>
+    ${mark(task, a)}${task.id === 'pages' ? `<svg class="open-book" viewBox="0 0 44 32" aria-hidden="true"><path class="cv" d="M2 6c8-3 15-2 20 2 5-4 12-5 20-2v22c-8-3-15-2-20 2-5-4-12-5-20-2Z"/><path class="pg" d="M22 8c-5-4-11-4.500-17-2.500v18.500c6-2 12-1.500 17 2.500 5-4 11-4.500 17-2.500V5.500C33 3.500 27 4 22 8Z"/><path class="flip" d="M22 8c5-4 11-4.500 17-2.500v18.500c-6-2-12-1.500-17 2.500Z"/><path class="mid" d="M22 8v18.500"/></svg>` : ''}<div class="txt"><b>${name}</b><small>${sub(task, a, book, life, day)}</small>${task.whole || ''}${shift ? hourBar(a) : ''}${task.why ? `<span class="why">${task.why}</span>` : ''}</div>
     ${task.type === 'once' && day === book.now && state === 'open' ? `<span class="grip" data-grip="${id}" title="${t.drag}">${icon('grip')}</span>` : ''}${a.bonus || a.bill || a.plan?.auto ? '' : iconButton('cross', `${a.x ? t.unmark : t.markX}: ${task.title}`, `id="x-${id}" data-do="x" data-id="${id}" aria-pressed="${a.x}"`, 'cross')}${iconButton('more', `${t.details}: ${task.title}`, `id="n-${id}" data-do="details" data-id="${id}"`, 'dots')}${used == null ? '' : `<span class="used" aria-hidden="true"><i data-band="${a.over ? 'w' : 4}" style="width:${used}%"></i></span>`}</li>`;
 }
 /* what is left of today, moving with the clock; a mark shows bedtime until it is kept */

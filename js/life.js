@@ -1,8 +1,8 @@
 // Calculations behind the built-in topics: calories and weight, salary and spending, books, goals, medals.
 // No DOM here. Health figures are estimates (Mifflin-St Jeor, 7700 kcal per kg), kept inside safe limits.
-import { iso, plus, range, toDate, weekday, weekStart } from './dates.js?v=ec0c51f660';
-import { mean } from './score.js?v=ec0c51f660';
-import { PRAYERS } from './core.js?v=ec0c51f660';
+import { iso, plus, range, toDate, weekday, weekStart } from './dates.js?v=4a3dc7e601';
+import { mean } from './score.js?v=4a3dc7e601';
+import { PRAYERS } from './core.js?v=4a3dc7e601';
 
 const KCAL_PER_KG = 7700, ACTIVITY = { low: 1.2, mid: 1.375, high: 1.55 };
 /** centimetres lost for each kilo, roughly */
@@ -11,6 +11,8 @@ export const CM = { waist: 0.9, belly: 1.05, hips: 0.9, chest: 0.7, thigh: 0.53,
 const REAL = 0.85;
 /** the average a month needs before any of its savings can be spent on the list */
 export const REWARD = 90;
+/** nobody works more hours than this in a day */
+export const DAYMAX = 14;
 export const LOWEST = { f: 1200, m: 1500 };       // daily calories the plan never goes under
 export function healthPlan(p, kg = p?.weight) {
   if (!p?.height || !kg || !p.age) return null;
@@ -183,7 +185,7 @@ export class Life {
   /* ---- working hours: extra hours are kept, and only hours already kept can shorten a later day ---- */
   shiftOn(day) {
     const task = Object.values(this.s.tasks).find((x) => x.flex === 'shift'), from = task?.sched?.[0]?.from; if (!task || day < from) return null; const off = this.s.topics[task.topic]?.off || [], base = task.hours || 8;
-    return this.keep(`sh${day}`, () => { let kept = 0; for (let d = from; d < day; d = plus(d, 1)) { const v = this.s.days[d] || {}; if (v[`off:${task.id}`]) continue; kept = Math.max(0, kept + Math.max(0, v[task.id] || 0) - (off.includes(weekday(d)) ? 0 : base)); } kept = Math.round(kept * 100) / 100; const free = off.includes(weekday(day)); return { base, kept, free, target: free ? null : Math.max(0, base - kept) }; });
+    return this.keep(`sh${day}`, () => { let kept = 0; for (let d = from; d < day; d = plus(d, 1)) { const v = this.s.days[d] || {}; if (v[`off:${task.id}`]) continue; kept = Math.max(0, kept + Math.min(DAYMAX, Math.max(0, v[task.id] || 0)) - (off.includes(weekday(d)) ? 0 : base)); } kept = Math.round(kept * 100) / 100; const free = off.includes(weekday(day)); return { base, kept, free, target: free ? null : Math.max(0, base - kept) }; });
   }
   /** this year's reading: every book that isn't left out and wasn't finished in an earlier year */
   yearBooks() {

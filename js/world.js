@@ -1,5 +1,5 @@
 // The day as a garden: bare and colourless at first; every finished task plants something, every finished topic builds something.
-import { esc } from './ui.js?v=ec0c51f660';
+import { esc } from './ui.js?v=4a3dc7e601';
 
 const leafy = (y, c = '#6fb27a') => `<path d="M30 ${y}c-9 1-13-4-13-11 8 0 13 4 13 11ZM30 ${y - 5}c9 1 13-4 13-11-8 0-13 4-13 11Z" fill="${c}"/>`;
 const stem = (top, y = 52) => `<path d="M30 60V${top}" stroke="#569a65" stroke-width="2.600" stroke-linecap="round" fill="none"/>${leafy(y)}`;
@@ -57,28 +57,38 @@ const SHOW = ['poppy', 'daisyW', 'rabbit', 'wheat', 'sunflower', 'butterfly', 'c
 export const sample = (p) => ({ slots: 20, of: 6, items: SHOW.slice(0, Math.round(p / 5)).map((a, slot) => ({ id: `s${slot}`, art: a, slot })), big: ['mosque', 'olive', 'bench', 'mill', 'oak', 'house'].slice(0, Math.floor(p / 16)).map((a, at) => ({ id: `b${at}`, art: a, at })) });
 
 const put = (name, cls, style, id) => `<svg class="life ${cls}" viewBox="0 0 60 60" style="${style}" data-life="${esc(id)}">${ART[name]}</svg>`;
-/* a stained-glass window: hills below, a sun in the middle, sky around it. It has exactly as many pieces of glass as the
-   day has tasks (up to a hundred), and each finished task colours one */
-const SKY = ['#8fc1cf', '#a9d0d6', '#6fa9bd', '#bcdcd9'], WARM = ['#f0c562', '#e9a94e', '#f4d588', '#e08b4a'], RAY = ['#f6e2ae', '#c9e0d4', '#f4d588'], LAND = [['#7fa88f', '#94b99a', '#6f9c86'], ['#4f8d6d', '#6aa27a', '#3f7c60'], ['#c98b45', '#2f6b52', '#b86a42', '#d7a552']];
+/* a stained-glass window: hills below, a sun in the middle, sky around it. The glass is always scored into a hundred cells;
+   the day's tasks join them into exactly as many pieces as there are tasks, and each finished task colours one whole piece.
+   The cells that aren't needed yet stay as faint lines, ready for new tasks */
+const SKY = ['#5fa8c4', '#86c3d4', '#478db0', '#9bd0d3'], WARM = ['#f0b93f', '#e8973a', '#f5cd62', '#dd7a3c'], RAY = ['#f3c65a', '#74bda8', '#eda765', '#a5cf8e'], LAND = [['#8dbb7c', '#5e9f86', '#a9c667'], ['#3f8263', '#64a672', '#2f6d58'], ['#c98b45', '#2f6b52', '#b86a42', '#d7a552']];
 const cut = new Map(), jit = (n, k) => ((n * 37 + k * 61 + 17) % 23) / 23 - 0.5; // uneven like hand-cut glass, but the same every time
+const share = (total, parts) => { const sum = parts.reduce((a, b) => a + b, 0), r = parts.map((p) => Math.max(1, Math.floor((total * p) / sum))); let k = r.length - 1; for (let d = total - r.reduce((a, b) => a + b, 0); d !== 0; d -= Math.sign(d)) { r[k] += Math.sign(d); k = (k + r.length - 1) % r.length; } return r; };
+/** [path, colour, turn] for every piece, plus `.faint`, the lines between cells that are joined */
 export function pieces(n, W = 1000) {
   n = Math.max(3, Math.min(100, Math.round(n))); const id = `${n}|${W}`; if (cut.has(id)) return cut.get(id);
   // the sky opens from the sun's circle to the frame itself, so no piece ever falls outside the picture
-  const cx = W / 2, cy = 112, out = [], pt = (f, a) => { const t = (a * Math.PI) / 180; return `${(cx + (36 + f * (cx - 36)) * Math.cos(t)).toFixed(1)} ${(cy + (36 + f * 76) * Math.sin(t)).toFixed(1)}`; };
-  const arc = (f, a, b) => { const l = [a]; for (let d = Math.floor(a / 6) * 6 + 6; d < b; d += 6) l.push(d); l.push(b); return l.map((x) => pt(f, x)); };
-  const left = n - 1, land = Math.max(1, Math.round(left * 0.42)), sky = left - land, rows = land < 5 ? 1 : land < 12 ? 2 : 3, rings = sky < 5 ? 1 : sky < 14 ? 2 : sky < 34 ? 3 : 4;
-  const share = (total, parts) => { const sum = parts.reduce((a, b) => a + b, 0), r = parts.map((p) => Math.max(1, Math.floor((total * p) / sum))); let k = r.length - 1; for (let d = total - r.reduce((a, b) => a + b, 0); d !== 0; d -= Math.sign(d)) { r[k] += Math.sign(d); k = (k + r.length - 1) % r.length; } return r; };
-  const edges = [[0, 1.7], [0, 0.42, 1.7], [0, 0.26, 0.6, 1.7], [0, 0.2, 0.45, 0.74, 1.7]][rings - 1], per = share(sky, [[1], [2, 4], [3, 4, 5], [4, 5, 6, 7]][rings - 1]);
-  per.forEach((m, j) => { const at = Array.from({ length: m + 1 }, (_, i) => (i === 0 ? 180 : i === m ? 360 : 180 + (180 / m) * (i + jit(i, j) * 0.42))), c = rings > 1 && j === 0 ? WARM : j < rings - 1 ? RAY : SKY; for (let i = 0; i < m; i++) out.push([`M${arc(edges[j], at[i], at[i + 1]).join('L')}L${arc(edges[j + 1], at[i], at[i + 1]).reverse().join('L')}Z`, c[(i + j) % c.length], 60 + j * 14 + (jit(i, j + 5) + 0.5) * 26]); });
-  const wave = (x, y, k) => (k === 0 ? y : k === rows ? 216 : y + 9 * Math.sin(x / 96 + k)), ys = [[112, 216], [112, 154, 216], [112, 138, 168, 216]][rows - 1], wide = share(land, [[1], [4, 4], [4, 4, 5]][rows - 1]);
-  wide.forEach((m, k) => { const at = Array.from({ length: m + 1 }, (_, i) => (i === 0 ? -10 : i === m ? W + 10 : (W / m) * (i + jit(i, k + 9) * 0.4))), c = LAND[rows === 1 ? 1 : rows === 2 ? k + 1 : k]; for (let i = 0; i < m; i++) { const [a, b] = [at[i], at[i + 1]], lean = (z) => (z <= -10 || z >= W + 10 ? z : z + 8), y = (z, w) => wave(z, ys[w], w).toFixed(1), mid = (a + b) / 2; out.push([`M${a.toFixed(1)} ${y(a, k)}Q${mid.toFixed(1)} ${y(mid, k)} ${b.toFixed(1)} ${y(b, k)}L${lean(b).toFixed(1)} ${y(lean(b), k + 1)}Q${mid.toFixed(1)} ${y(mid, k + 1)} ${lean(a).toFixed(1)} ${y(lean(a), k + 1)}Z`, c[i % c.length], (rows - k) * 13 + (jit(i, k + 2) + 0.5) * 22]); } });
+  const cx = W / 2, cy = 112, out = [], faint = [], pt = (f, a) => { const t = (a * Math.PI) / 180; return `${(cx + (36 + f * (cx - 36)) * Math.cos(t)).toFixed(1)} ${(cy + (36 + f * 76) * Math.sin(t)).toFixed(1)}`; };
+  const arc = (f, a, b) => { const l = [a]; for (let d = Math.floor(a / 5) * 5 + 5; d < b; d += 5) l.push(d); l.push(b); return l.map((x) => pt(f, x)); };
+  const left = n - 1, land = Math.max(1, Math.round((left * 41) / 99)), sky = left - land, rows = land < 3 ? 1 : land < 5 ? 2 : 3, rings = sky < 3 ? 1 : sky < 6 ? 2 : sky < 10 ? 3 : 4;
+  /* a row of `cells` scored places joined into `m` pieces */
+  const row = (m, cells, from, to, k, piece, line) => {
+    const at = Array.from({ length: cells + 1 }, (_, i) => (i === 0 ? from : i === cells ? to : from + ((to - from) / cells) * (i + jit(i, k) * 0.42))), stop = Array.from({ length: m + 1 }, (_, i) => Math.round((i * cells) / m));
+    for (let i = 0; i < m; i++) piece(at[stop[i]], at[stop[i + 1]], i); at.forEach((x, i) => { if (!stop.includes(i)) faint.push(line(x)); });
+  };
+  const edges = [[0, 1.7], [0, 0.42, 1.7], [0, 0.26, 0.6, 1.7], [0, 0.2, 0.45, 0.74, 1.7]][rings - 1], parts = [[1], [2, 4], [3, 4, 5], [4, 5, 6, 7]][rings - 1], per = share(sky, parts), room = share(58, parts);
+  per.forEach((m, j) => { const [a, b] = [edges[j], edges[j + 1]], c = rings > 1 && j === 0 ? WARM : j < rings - 1 ? RAY : SKY; row(m, room[j], 180, 360, j, (x, y, i) => out.push([`M${arc(a, x, y).join('L')}L${arc(b, x, y).reverse().join('L')}Z`, c[(i + j) % c.length], 60 + j * 14 + (jit(i, j + 5) + 0.5) * 26]), (x) => `M${pt(a, x)}L${pt(b, x)}`); });
+  const ys = [[112, 216], [112, 154, 216], [112, 138, 168, 216]][rows - 1], lay = [[1], [4, 4], [4, 4, 5]][rows - 1], wide = share(land, lay), space = share(41, lay), wave = (x, k) => (k === 0 || k === rows ? ys[k] : ys[k] + 9 * Math.sin((x / W) * 9 + k)), lean = (z) => (z <= -10 || z >= W + 10 ? z : z + 8), dot = (x, k) => `${x.toFixed(1)} ${wave(x, k).toFixed(1)}`;
+  const edge = (a, b, k) => Array.from({ length: 9 }, (_, i) => dot(a + ((b - a) * i) / 8, k));
+  wide.forEach((m, k) => { const c = LAND[rows === 1 ? 1 : rows === 2 ? k + 1 : k]; row(m, space[k], -10, W + 10, k + 9, (a, b, i) => out.push([`M${edge(a, b, k).join('L')}L${edge(lean(a), lean(b), k + 1).reverse().join('L')}Z`, c[i % c.length], (rows - k) * 13 + (jit(i, k + 2) + 0.5) * 22]), (x) => `M${dot(x, k)}L${dot(lean(x), k + 1)}`); });
   out.push([`M${cx - 36} 112a36 36 0 0 1 72 0Z`, '#f2b63c', 58]);
   const order = out.map((x, i) => [x[2], i]).sort((a, b) => a[0] - b[0] || a[1] - b[1]); order.forEach(([, i], rank) => { out[i][2] = rank; }); // from the ground up
-  cut.set(id, out); return out;
+  out.faint = faint.join(''); cut.set(id, out); return out;
 }
-const pane = (n, W) => `<svg class="panes" viewBox="0 0 ${W} 206" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${pieces(n, W).map(([d, c, o]) => `<path d="${d}" class="off-g"/><path d="${d}" class="on-g" style="--o:${o * 10};fill:${c}"/>`).join('')}</svg>`;
+const pane = (n, W, fit) => { const list = pieces(n, W); return `<svg class="panes" viewBox="0 0 ${W} 206" preserveAspectRatio="${fit}" aria-hidden="true">${list.map(([d, c, o]) => `<path d="${d}" class="off-g"/><path d="${d}" class="on-g" style="--o:${o * 10};fill:${c}"/>`).join('')}<path class="faint" d="${list.faint}"/></svg>`; };
 /** `glass` is { n, done }: how many pieces there are and how many are coloured; without it the picture follows the score */
 export function world(p, load, body, cls = '') {
   const { n, done } = load?.glass || { n: 40, done: Math.round((p || 0) * 0.4) }, size = Math.max(3, Math.min(100, n)), lit = done >= n && n ? size : Math.min(size - 1, n > 100 ? Math.floor((done / n) * 100) : done), g = Math.max(0, lit) * 10;
-  return `<div class="world glass-h ${cls} ${p >= 100 ? 'full' : ''}" data-glide="land${cls}" data-g="${g}" style="--g:${g}">${pane(n, innerWidth < 560 || cls ? 380 : 1000)}<div class="in-world">${body}</div></div>`;
+  // the drawing takes the shape of its frame, so every piece can be seen
+  const W = innerWidth < 560 || cls ? 380 : innerWidth < 1180 ? 740 : 1000;
+  return `<div class="world glass-h ${cls} ${p >= 100 ? 'full' : ''}" data-glide="land${cls}" data-g="${g}" style="--g:${g}">${pane(n, W, cls ? 'xMidYMid slice' : 'none')}<div class="in-world">${body}</div></div>`;
 }
