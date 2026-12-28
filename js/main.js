@@ -1,18 +1,18 @@
-import { t, cash, lang, local, setLang, dLong } from './i18n.js?v=4a3dc7e601';
-import { plus, today } from './dates.js?v=4a3dc7e601';
-import { Book, band, endRun, isFinished, lastRun, planToday, sendBack } from './score.js?v=4a3dc7e601';
-import { finish, store } from './setup.js?v=4a3dc7e601';
-import { actions as guideActions, add as guideAdd, guideView, setOff, tour } from './guide.js?v=4a3dc7e601';
-import { DAYMAX, Life } from './life.js?v=4a3dc7e601';
-import { notices } from './notices.js?v=4a3dc7e601';
-import { $, burst, dayIcon, esc, floatUp, glide, icon, logo, roll, toast, tone } from './ui.js?v=4a3dc7e601';
-import { stepsForm, bellForm, lineForm, projItemForm, moneyFlatForm, payForm, sizesForm, wishForm, billForm, bookForm, bulkForm, extraForm, mealsForm, recapForm, closeDialog, detailsForm, goalForm, logForm, openDialog, planForm, restoreFocus, taskForm, topicForm, weighForm, yearForm } from './forms.js?v=4a3dc7e601';
-import { newId } from './store.js?v=4a3dc7e601';
-import { enableDrag } from './drag.js?v=4a3dc7e601';
-import { dayView, tick } from './views/day.js?v=4a3dc7e601';
-import { topicsView } from './views/topics.js?v=4a3dc7e601';
-import { progressView, tell } from './views/progress.js?v=4a3dc7e601';
-import { gateView, profileView, tools } from './views/other.js?v=4a3dc7e601';
+import { dec, t, cash, lang, local, setLang, dLong } from './i18n.js?v=eaca601604';
+import { plus, today } from './dates.js?v=eaca601604';
+import { Book, band, endRun, isFinished, lastRun, planToday, sendBack } from './score.js?v=eaca601604';
+import { finish, store } from './setup.js?v=eaca601604';
+import { actions as guideActions, add as guideAdd, guideView, setOff, tour } from './guide.js?v=eaca601604';
+import { DAYMAX, Life } from './life.js?v=eaca601604';
+import { notices } from './notices.js?v=eaca601604';
+import { $, burst, dayIcon, esc, floatUp, glide, icon, logo, roll, toast, tone } from './ui.js?v=eaca601604';
+import { stepsForm, bellForm, lineForm, projItemForm, moneyFlatForm, payForm, sizesForm, wishForm, billForm, bookForm, bulkForm, extraForm, mealsForm, recapForm, closeDialog, detailsForm, goalForm, logForm, openDialog, planForm, restoreFocus, taskForm, topicForm, weighForm, yearForm } from './forms.js?v=eaca601604';
+import { newId } from './store.js?v=eaca601604';
+import { enableDrag } from './drag.js?v=eaca601604';
+import { dayView, tick } from './views/day.js?v=eaca601604';
+import { topicsView } from './views/topics.js?v=eaca601604';
+import { progressView, tell } from './views/progress.js?v=eaca601604';
+import { gateView, profileView, tools } from './views/other.js?v=eaca601604';
 
 const GATES = ['signin', 'signup', 'forgot', 'sent', 'full', 'confirm'], PAGES = ['today', 'topics', 'progress', 'profile'];
 const app = {
@@ -116,6 +116,8 @@ function setState(x, next) {
 /* pages also move the book being read */
 function mark(id, v) { if (id === 'pages') { const moved = app.life.allot(app.day, Math.max(0, v || 0)); if (moved.length) store.putAll('reads', moved); } store.mark(app.day, id, v); }
 const setCount = (id, v) => { const work = app.task(id)?.flex === 'shift'; if (work && v > DAYMAX) { toast(t.dayMax(DAYMAX)); draw(); } mark(id, Math.max(0, (work ? Math.min(DAYMAX, Math.round(v * 4) / 4) : Math.round(v)) || 0)); };
+/* spending from the card itself: the amounts underneath follow the new total */
+function setSpend(v, typed) { const day = app.day, total = Math.max(0, Math.round((v || 0) * 1000) / 1000), { put, gone } = app.life.respend(day, total, `q-${day}`); put.forEach((e) => store.put('expenses', e)); gone.forEach((id) => store.drop('expenses', id)); app.touch('spend'); store.mark(day, 'spend', total || (typed ? 0 : null)); }
 const ROOMS = { read: 'read', food: 'body', sport: 'body', money: 'money' };
 function download() {
   const cell = (v) => `"${String(v ?? '').replace(/^[=+@-](?!\d)/, "'$&").replace(/"/g, '""')}"`, name = (x) => local(store.topics[x.topic]?.name), rows = [[t.today, t.topic, t.task, t.cTotal]];
@@ -133,7 +135,7 @@ const actions = {
     if (next === 'done') { touched = { id: x.id, x: key ? 50 : ((ev.clientX - r.left) / r.width) * 100, y: key ? 50 : ((ev.clientY - r.top) / r.height) * 100 }; navigator.vibrate?.(12); }
     setState(x, next);
   },
-  x: (e) => { const x = app.task(e.dataset.id); setState(x, app.book.at(x, app.day).x ? 'open' : 'x'); }, turn: (e) => { app.day = app.now; const r = e.getBoundingClientRect(), by = +e.dataset.by; if (by > 0) floatUp(r.left + r.width / 2, r.top, `+${by}`); leaf = by; setCount('pages', app.life.value('pages', app.now) + +e.dataset.by); }, room: (e) => { app.room = e.dataset.id; app.tab = ROOMS[e.dataset.id] || 'room'; app.go('progress'); }, 'year-books': () => yearForm(app), 'tap-extra': () => { app.day = app.now; const x = store.tasks.extra; if (x) extraForm(app, x); }, step: (e) => { touched = { id: e.dataset.id, x: 50, y: 100 }; const by = +e.dataset.by, r = e.getBoundingClientRect(); if (by > 0) floatUp(r.left + r.width / 2, r.top, `+${by}`); setCount(e.dataset.id, app.life.value(e.dataset.id, app.day) + by); },
+  x: (e) => { const x = app.task(e.dataset.id); setState(x, app.book.at(x, app.day).x ? 'open' : 'x'); }, turn: (e) => { app.day = app.now; const r = e.getBoundingClientRect(), by = +e.dataset.by; if (by > 0) floatUp(r.left + r.width / 2, r.top, `+${by}`); leaf = by; setCount('pages', app.life.value('pages', app.now) + +e.dataset.by); }, room: (e) => { app.room = e.dataset.id; app.tab = ROOMS[e.dataset.id] || 'room'; app.go('progress'); }, 'year-books': () => yearForm(app), 'tap-extra': () => { app.day = app.now; const x = store.tasks.extra; if (x) extraForm(app, x); }, step: (e) => { touched = { id: e.dataset.id, x: 50, y: 100 }; const by = +e.dataset.by, r = e.getBoundingClientRect(); if (by > 0) floatUp(r.left + r.width / 2, r.top, `+${by}`); e.dataset.id === 'spend' ? setSpend(Math.max(0, app.life.value('spend', app.day)) + by) : setCount(e.dataset.id, app.life.value(e.dataset.id, app.day) + by); },
   'to-today': (e) => store.put('tasks', planToday(app.task(e.dataset.id), app.now)),
   'new-task': (e) => taskForm(app, null, e.dataset.topic, !!e.dataset.now), 'edit-task': (e) => taskForm(app, app.task(e.dataset.id)), 'remove-task': (e) => app.removeTask(app.task(e.dataset.id)),
   'new-topic': () => topicForm(app), 'edit-topic': (e) => topicForm(app, store.topics[e.dataset.id]), 'remove-topic': (e) => app.removeTopic(store.topics[e.dataset.id]),
@@ -174,7 +176,7 @@ document.addEventListener('pointerover', (e) => { if (e.pointerType === 'mouse')
 document.addEventListener('pointerup', (e) => { if (e.pointerType !== 'mouse') showTip(tipOf(e), 2200); });
 document.addEventListener('focusin', (e) => { if (e.target.matches?.(':focus-visible')) showTip(tipOf(e)); }); document.addEventListener('focusout', () => showTip(null)); addEventListener('scroll', () => showTip(null), { passive: true, capture: true });
 document.addEventListener('pointerover', (e) => { const c = e.pointerType === 'mouse' && e.target.closest('[data-do=column]'); if (c) showColumn(c); });
-document.addEventListener('change', (e) => { const el = e.target; if (el.dataset.goff) setOff(app, +el.dataset.goff, el.checked); else if (el.dataset.count) setCount(el.dataset.count, +el.value); else if (el.id === 'my-name') { if (store.prefs.guide) store.prefs = { ...store.prefs, name: el.value.trim() }; else store.setPref('name', el.value.trim()); } // in the guide it is saved with the next step, so a press right after typing isn't lost
+document.addEventListener('change', (e) => { const el = e.target; if (el.dataset.goff) setOff(app, +el.dataset.goff, el.checked); else if (el.dataset.count) el.dataset.count === 'spend' ? setSpend(dec(el.value, true), true) : setCount(el.dataset.count, dec(el.value)); else if (el.id === 'my-name') { if (store.prefs.guide) store.prefs = { ...store.prefs, name: el.value.trim() }; else store.setPref('name', el.value.trim()); } // in the guide it is saved with the next step, so a press right after typing isn't lost
  else if (el.id === 'restore-file' && el.files[0]) { const file = el.files[0]; el.value = ''; (file.size > 2e7 ? Promise.reject() : file.text()).then((x) => { const d = JSON.parse(x); if (d?.app !== 'roznama') throw 0; app.restoring = d; openDialog(`<h2>${t.restoreAsk}</h2><p>${t.restoreText(dLong(d.at.slice(0, 10)))}</p><div class="actions"><button type="button" class="main" data-do="restore-yes" data-first>${t.restoreYes}</button><button type="button" class="line" data-do="close">${t.cancel}</button></div>`, t.restoreAsk); }).catch(() => toast(t.restoreBad)); } });
 document.addEventListener('focusout', (e) => { if (e.target.dataset?.count && waiting) setTimeout(later, 0); });
 document.addEventListener('submit', async (e) => {

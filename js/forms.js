@@ -1,14 +1,14 @@
 // The three dialogs: task, topic, and adding a whole list from text.
-import { t, cash, dLong, dMonth, dShort, local, num } from './i18n.js?v=4a3dc7e601';
-import { plus, range, toDate, weekday } from './dates.js?v=4a3dc7e601';
-import { $, badge, bloom, esc, WEEK_TINT, icon, ICONS, iconButton, heatKey, ring, tip, toast, tintOf, TINTS, tone, hue } from './ui.js?v=4a3dc7e601';
-import { sample, world } from './world.js?v=4a3dc7e601';
-import { CATEGORIES } from './core.js?v=4a3dc7e601';
-import { CM, healthPlan, LOWEST, lowestWeight } from './life.js?v=4a3dc7e601';
-import { newId } from './store.js?v=4a3dc7e601';
-import { band, isFinished, isLive, lastRun, planToday, reschedule, scheduleOn, sendBack } from './score.js?v=4a3dc7e601';
-import { norm, parseBulk } from './bulk.js?v=4a3dc7e601';
-import { describe } from './views/topics.js?v=4a3dc7e601';
+import { dec, t, cash, dLong, dMonth, dShort, local, num } from './i18n.js?v=eaca601604';
+import { plus, range, toDate, weekday } from './dates.js?v=eaca601604';
+import { $, badge, bloom, esc, WEEK_TINT, icon, ICONS, iconButton, heatKey, ring, tip, toast, tintOf, TINTS, tone, hue } from './ui.js?v=eaca601604';
+import { sample, world } from './world.js?v=eaca601604';
+import { CATEGORIES } from './core.js?v=eaca601604';
+import { CM, healthPlan, LOWEST, lowestWeight } from './life.js?v=eaca601604';
+import { newId } from './store.js?v=eaca601604';
+import { band, isFinished, isLive, lastRun, planToday, reschedule, scheduleOn, sendBack } from './score.js?v=eaca601604';
+import { norm, parseBulk } from './bulk.js?v=eaca601604';
+import { describe } from './views/topics.js?v=eaca601604';
 
 let opener;
 export function openDialog(html, label) {
@@ -99,12 +99,13 @@ export function detailsForm(app, task) {
 export function logForm(app, task) {
   const { store, book, day } = app, spend = task.limit === 'spend', a = book.at(task, day), f = spend ? cash : (n) => `${num(n)} ${local(task.unit)}`, now = a?.logged ? a.value : 0, today = Object.values(store.expenses).filter((e) => e.day === day).sort((x, y) => (x.order || 0) - (y.order || 0));
   openDialog(`<form id="form" novalidate><h2>${spend ? t.addSpend : t.addKcal}</h2><p class="muted">${t.soFar} <b>${f(now)}</b>${a?.plan.target == null ? '' : `${t.comma}${t.limitDay} <b>${f(a.plan.target)}</b>`}</p>
-    <div class="field"><label for="much">${spend ? t.howMuch : t.kcal}</label><input id="much" type="number" inputmode="decimal" min="0" step="any" data-first></div><div class="chips quick">${(spend ? [1, 2, 5, 10, 20] : [100, 200, 300, 400, 500, 700]).map((n) => `<button type="button" class="line" data-n="${n}">${n}</button>`).join('')}</div>
+    <div class="field"><label for="much">${spend ? t.howMuch : t.kcal}</label><div class="amount">${iconButton('minus', t.less, `data-by="-${spend ? 0.5 : 50}"`)}<input id="much" type="text" inputmode="decimal" autocomplete="off" data-first>${iconButton('plus', t.moreOne, `data-by="${spend ? 0.5 : 50}"`)}</div></div><div class="chips quick">${(spend ? [1, 2, 5, 10, 20] : [100, 200, 300, 400, 500, 700]).map((n) => `<button type="button" class="line" data-n="${n}">${n}</button>`).join('')}</div>
     ${spend ? `<fieldset><legend>${t.onWhat}</legend><div class="chips">${[...Object.entries(CATEGORIES), ...store.list('cats').map((c) => [c.id, c.name])].map(([k, v], i) => `<label><input type="radio" name="cat" id="cat-${k}" value="${k}" ${i ? '' : 'checked'}><span>${esc(local(v))}</span></label>`).join('')}</div></fieldset><div class="field"><label for="cat-new">${t.catNew}</label><input id="cat-new" dir="auto" maxlength="40" placeholder="${t.catEx}"></div>` : ''}
     <p class="error" id="form-error" role="alert"></p>${buttons(`${a?.logged ? '' : `<button type="button" class="line" id="zero">${spend ? t.noSpend : t.kept}</button>`}${a?.logged ? `<button type="button" class="danger" id="wipe">${spend && today.length ? t.undoLast : t.clear}</button>` : ''}`, t.log)}</form>`, spend ? t.addSpend : t.addKcal);
-  $('form').querySelectorAll('[data-n]').forEach((b) => { b.onclick = () => { $('much').value = (+$('much').value || 0) + +b.dataset.n; }; });
-  const total = (n) => { app.touch(task.id); store.mark(day, task.id, Math.round(n * 100) / 100); };
-  $('form').onsubmit = (e) => { e.preventDefault(); const n = +$('much').value; if (!(n > 0)) return fail('much', t.needTarget); if (spend) { const id = newId(), own = $('cat-new').value.trim(); let cat = $('form').querySelector('[name=cat]:checked').value; if (own) { const old = store.list('cats').find((c) => norm(c.name) === norm(own)); cat = old?.id || newId(); if (!old) store.put('cats', { id: cat, name: own }); } store.put('expenses', { id, day, amount: n, cat, order: Date.now() }); } total(now + n); closeDialog(); };
+  $('form').querySelectorAll('[data-n]').forEach((b) => { b.onclick = () => { $('much').value = Math.round((dec($('much').value, spend) + +b.dataset.n) * 1000) / 1000; }; });
+  $('form').querySelectorAll('[data-by]').forEach((b) => { b.onclick = () => { $('much').value = Math.max(0, Math.round((dec($('much').value, spend) + +b.dataset.by) * 1000) / 1000) || ''; }; });
+  const total = (n) => { app.touch(task.id); store.mark(day, task.id, Math.round(n * 1000) / 1000); };
+  $('form').onsubmit = (e) => { e.preventDefault(); const n = Math.round(dec($('much').value, spend) * 1000) / 1000; if (!(n > 0)) return fail('much', t.needTarget); if (spend) { const id = newId(), own = $('cat-new').value.trim(); let cat = $('form').querySelector('[name=cat]:checked').value; if (own) { const old = store.list('cats').find((c) => norm(c.name) === norm(own)); cat = old?.id || newId(); if (!old) store.put('cats', { id: cat, name: own }); } store.put('expenses', { id, day, amount: n, cat, order: Date.now() }); } total(now + n); closeDialog(); };
   if ($('zero')) $('zero').onclick = () => { total(0); closeDialog(); };
   if ($('wipe')) $('wipe').onclick = () => { const l = today.at(-1); if (spend && l) { store.drop('expenses', l.id); const rest = today.slice(0, -1).reduce((x, y) => x + y.amount, 0); store.mark(day, task.id, rest || null); } else store.mark(day, task.id, null); closeDialog(); };
 }
@@ -245,9 +246,10 @@ export function billForm(app, id) {
 /* ---- extra savings: only ever adds ---- */
 export function extraForm(app, task) {
   const { store, day, life } = app, now = life.value(task.id, day);
-  openDialog(`<form id="form" novalidate><h2>${t.extraTitle}</h2><p class="muted">${t.extraText}</p><div class="field"><label for="much">${t.putAside}</label><input id="much" type="number" inputmode="decimal" min="0" step="any" data-first value="${now || ''}"></div><div class="chips quick">${[1, 2, 3, 5, 10].map((n) => `<button type="button" class="line" data-n="${n}">${n}</button>`).join('')}</div><p class="error" id="form-error" role="alert"></p>${buttons(now ? `<button type="button" class="danger" id="wipe">${t.clear}</button>` : '')}</form>`, t.extraTitle);
+  openDialog(`<form id="form" novalidate><h2>${t.extraTitle}</h2><p class="muted">${t.extraText}</p><div class="field"><label for="much">${t.putAside}</label><div class="amount">${iconButton('minus', t.less, 'data-by="-0.5"')}<input id="much" type="text" inputmode="decimal" autocomplete="off" data-first value="${now || ''}">${iconButton('plus', t.moreOne, 'data-by="0.5"')}</div></div><div class="chips quick">${[1, 2, 3, 5, 10].map((n) => `<button type="button" class="line" data-n="${n}">${n}</button>`).join('')}</div><p class="error" id="form-error" role="alert"></p>${buttons(now ? `<button type="button" class="danger" id="wipe">${t.clear}</button>` : '')}</form>`, t.extraTitle);
   $('form').querySelectorAll('[data-n]').forEach((b) => { b.onclick = () => { $('much').value = b.dataset.n; }; });
-  $('form').onsubmit = (e) => { e.preventDefault(); const n = +$('much').value; if (!(n > 0)) return fail('much', t.needTarget); app.touch(task.id); store.mark(day, task.id, Math.round(n * 100) / 100); closeDialog(); };
+  $('form').querySelectorAll('[data-by]').forEach((b) => { b.onclick = () => { $('much').value = Math.max(0, Math.round((dec($('much').value, true) + +b.dataset.by) * 1000) / 1000) || ''; }; });
+  $('form').onsubmit = (e) => { e.preventDefault(); const n = dec($('much').value, true); if (!(n > 0)) return fail('much', t.needTarget); app.touch(task.id); store.mark(day, task.id, Math.round(n * 100) / 100); closeDialog(); };
   if ($('wipe')) $('wipe').onclick = () => { store.mark(day, task.id, 0); closeDialog(); };
 }
 /* ---- the recap that greets the first visit after a week, a month or a year ends ---- */

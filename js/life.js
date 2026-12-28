@@ -1,8 +1,8 @@
 // Calculations behind the built-in topics: calories and weight, salary and spending, books, goals, medals.
 // No DOM here. Health figures are estimates (Mifflin-St Jeor, 7700 kcal per kg), kept inside safe limits.
-import { iso, plus, range, toDate, weekday, weekStart } from './dates.js?v=4a3dc7e601';
-import { mean } from './score.js?v=4a3dc7e601';
-import { PRAYERS } from './core.js?v=4a3dc7e601';
+import { iso, plus, range, toDate, weekday, weekStart } from './dates.js?v=eaca601604';
+import { mean } from './score.js?v=eaca601604';
+import { PRAYERS } from './core.js?v=eaca601604';
 
 const KCAL_PER_KG = 7700, ACTIVITY = { low: 1.2, mid: 1.375, high: 1.55 };
 /** centimetres lost for each kilo, roughly */
@@ -101,6 +101,13 @@ export class Life {
   begins(p) { return p.have != null ? this.s.plans.money.versions[0].from : p.starts; }
   /** the salary months that are over since the plan began, with what each one really left */
   closed() { return this.keep('closed', () => { const p = this.plan('money'), out = []; if (!p?.daily) return out; for (let d = this.begins(p); ;) { const m = this.money(d); if (m.end >= this.now) return out; out.push(m); d = plus(m.end, 1); } }); }
+  /** changes one day's spending to `total`: more is a new amount, less comes off the newest ones. Gives the entries to write, `gone` for the emptied ones */
+  respend(day, total, id) {
+    const list = Object.values(this.s.expenses).filter((e) => e.day === day).sort((a, b) => (a.order || 0) - (b.order || 0)), round = (n) => Math.round(n * 1000) / 1000, quick = list.find((e) => e.id === id), put = [], gone = []; let by = round(total - Math.max(0, this.value('spend', day)));
+    if (by > 0) put.push({ ...(quick || { id, day, cat: 'other', amount: 0, order: Date.now() }), amount: round((quick?.amount || 0) + by) });
+    else for (const e of [...(quick ? [quick] : []), ...list.filter((x) => x !== quick).reverse()]) { if (by >= 0) break; const cut = Math.min(e.amount, -by); by = round(by + cut); if (round(e.amount - cut) > 0) put.push({ ...e, amount: round(e.amount - cut) }); else gone.push(e.id); }
+    return { put, gone };
+  }
   byCategory(from, to) { const out = {}; for (const e of Object.values(this.s.expenses)) if (e.day >= from && e.day <= to) out[e.cat] = (out[e.cat] || 0) + e.amount; return Object.entries(out).sort((a, b) => b[1] - a[1]); }
   saved(from = '0', to = this.now) { return this.closed().reduce((a, m) => (m.end >= from && m.end <= to ? a + Math.max(0, m.real) : a), 0) + Object.keys(this.s.days).reduce((a, d) => (d >= from && d <= to ? a + this.value('extra', d) : a), 0) + Object.values(this.s.tasks).filter((t) => t.saving).reduce((a, t) => a + Object.values(t.paid || {}).reduce((b, p) => (p.day >= from && p.day <= to ? b + p.amount : b), 0), 0); }
 
