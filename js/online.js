@@ -1,6 +1,6 @@
 // The same store the pages already use, kept in step with the database.
 // Every change is written on the device first, then sent; what couldn't be sent waits and goes out later.
-import { KINDS, Store, VERSION } from './store.js?v=2e27968cf0';
+import { KINDS, Store, VERSION } from './store.js?v=ec0c51f660';
 const ALL = ['prefs', ...KINDS], BATCH = 200, PAGE = 1000;
 const read = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
@@ -110,5 +110,7 @@ export class OnlineStore extends Store {
   async newPassword(password) { const { data, error } = await this.db.auth.updateUser({ password }); if (error) return { error: this.fault(error) }; this.recovering = false; await this.enterAs(data.user); return {}; }
   /** the copy on this device is removed once everything reached the database */
   async signOut() { const key = this.key; await this.push(); const clean = !this.dirty.size; await this.db.auth.signOut({ scope: 'local' }); if (clean) drop(key); if (this.uid) this.shut(); }
+  /** the address and key a phone shortcut needs to send today's steps; a new key turns the old one off */
+  async stepKey() { const { data, error } = await this.db.rpc('new_step_key', { zone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC' }); return error ? { error: this.fault(error) } : { key: data, url: `${this.db.supabaseUrl}/rest/v1/rpc/log_steps`, api: this.db.supabaseKey }; }
   async deleteAccount() { const key = this.key, { error } = await this.db.rpc('delete_me'); if (error) return { error: this.fault(error) }; this.dirty.clear(); drop(key); await this.db.auth.signOut({ scope: 'local' }).catch(() => {}); if (this.uid) this.shut(); return {}; }
 }

@@ -1,14 +1,14 @@
 // The three dialogs: task, topic, and adding a whole list from text.
-import { t, cash, dLong, dMonth, dShort, local, num } from './i18n.js?v=2e27968cf0';
-import { plus, range, toDate, weekday } from './dates.js?v=2e27968cf0';
-import { $, badge, bloom, esc, WEEK_TINT, icon, ICONS, iconButton, heatKey, ring, tip, toast, tintOf, TINTS, tone, hue } from './ui.js?v=2e27968cf0';
-import { sample, world } from './world.js?v=2e27968cf0';
-import { CATEGORIES } from './core.js?v=2e27968cf0';
-import { CM, healthPlan, LOWEST, lowestWeight } from './life.js?v=2e27968cf0';
-import { newId } from './store.js?v=2e27968cf0';
-import { band, isFinished, isLive, lastRun, planToday, reschedule, scheduleOn, sendBack } from './score.js?v=2e27968cf0';
-import { norm, parseBulk } from './bulk.js?v=2e27968cf0';
-import { describe } from './views/topics.js?v=2e27968cf0';
+import { t, cash, dLong, dMonth, dShort, local, num } from './i18n.js?v=ec0c51f660';
+import { plus, range, toDate, weekday } from './dates.js?v=ec0c51f660';
+import { $, badge, bloom, esc, WEEK_TINT, icon, ICONS, iconButton, heatKey, ring, tip, toast, tintOf, TINTS, tone, hue } from './ui.js?v=ec0c51f660';
+import { sample, world } from './world.js?v=ec0c51f660';
+import { CATEGORIES } from './core.js?v=ec0c51f660';
+import { CM, healthPlan, LOWEST, lowestWeight } from './life.js?v=ec0c51f660';
+import { newId } from './store.js?v=ec0c51f660';
+import { band, isFinished, isLive, lastRun, planToday, reschedule, scheduleOn, sendBack } from './score.js?v=ec0c51f660';
+import { norm, parseBulk } from './bulk.js?v=ec0c51f660';
+import { describe } from './views/topics.js?v=ec0c51f660';
 
 let opener;
 export function openDialog(html, label) {
@@ -264,4 +264,13 @@ export function recapForm(app, queue, then = () => {}) {
   $('dialog').scrollTop = 0;
   $('rc-go').onclick = () => { then([kind, day]); if (rest.length) recapForm(app, rest, then); else closeDialog(); };
   $('dialog').addEventListener('close', () => then([kind, day]), { once: true });
+}
+/* ---- steps from the iPhone, through its own Shortcuts app ---- */
+export function stepsForm(store) {
+  const line = (id, label, v) => `<div class="field"><label for="${id}">${label}</label><div class="cp"><input id="${id}" dir="ltr" readonly value="${esc(v)}"><button type="button" class="line small" data-do="copy" data-for="${id}">${t.copy}</button></div></div>`;
+  openDialog(`<h2>${t.stepsPhone}</h2><p>${t.stepsText}</p><p class="muted">${t.stepsOnce}</p><p class="muted" role="alert" id="sk-e"></p><div class="actions"><button type="button" class="main" id="sk-go" data-first>${t.stepsMake}</button><button type="button" class="line" data-do="close">${t.cancel}</button></div>`, t.stepsPhone);
+  $('sk-go').onclick = async (e) => {
+    e.target.disabled = true; const r = await store.stepKey(); if (!$('sk-go')) return; if (r.error) { e.target.disabled = false; $('sk-e').textContent = t.fault[r.error] || t.fault.other; return; }
+    openDialog(`<h2>${t.stepsPhone}</h2><ol class="sk-how">${t.stepsHow.map((x, i) => `<li><span>${x}</span>${i === 3 ? line('sk-url', 'URL', r.url) : i === 4 ? line('sk-api', 'apikey', r.api) : i === 5 ? line('sk-key', 'k', r.key) : ''}</li>`).join('')}</ol><p class="muted">${t.stepsSafe}</p><div class="actions"><button type="button" class="main" data-do="close">${t.close}</button></div>`, t.stepsPhone); $('dialog').scrollTop = 0;
+  };
 }

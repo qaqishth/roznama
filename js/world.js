@@ -1,5 +1,5 @@
 // The day as a garden: bare and colourless at first; every finished task plants something, every finished topic builds something.
-import { esc } from './ui.js?v=2e27968cf0';
+import { esc } from './ui.js?v=ec0c51f660';
 
 const leafy = (y, c = '#6fb27a') => `<path d="M30 ${y}c-9 1-13-4-13-11 8 0 13 4 13 11ZM30 ${y - 5}c9 1 13-4 13-11-8 0-13 4-13 11Z" fill="${c}"/>`;
 const stem = (top, y = 52) => `<path d="M30 60V${top}" stroke="#569a65" stroke-width="2.600" stroke-linecap="round" fill="none"/>${leafy(y)}`;
