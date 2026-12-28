@@ -1,14 +1,14 @@
 // The three dialogs: task, topic, and adding a whole list from text.
-import { dec, t, cash, dLong, dMonth, dShort, local, num } from './i18n.js?v=eaca601604';
-import { plus, range, toDate, weekday } from './dates.js?v=eaca601604';
-import { $, badge, bloom, esc, WEEK_TINT, icon, ICONS, iconButton, heatKey, ring, tip, toast, tintOf, TINTS, tone, hue } from './ui.js?v=eaca601604';
-import { sample, world } from './world.js?v=eaca601604';
-import { CATEGORIES } from './core.js?v=eaca601604';
-import { CM, healthPlan, LOWEST, lowestWeight } from './life.js?v=eaca601604';
-import { newId } from './store.js?v=eaca601604';
-import { band, isFinished, isLive, lastRun, planToday, reschedule, scheduleOn, sendBack } from './score.js?v=eaca601604';
-import { norm, parseBulk } from './bulk.js?v=eaca601604';
-import { describe } from './views/topics.js?v=eaca601604';
+import { dec, t, cash, dLong, dMonth, dShort, local, num } from './i18n.js?v=aabbb40eda';
+import { plus, range, toDate, weekday } from './dates.js?v=aabbb40eda';
+import { $, badge, bloom, esc, WEEK_TINT, icon, ICONS, iconButton, heatKey, ring, tip, toast, tintOf, TINTS, tone, hue } from './ui.js?v=aabbb40eda';
+import { sample, world } from './world.js?v=aabbb40eda';
+import { CATEGORIES } from './core.js?v=aabbb40eda';
+import { CM, healthPlan, LOWEST, lowestWeight } from './life.js?v=aabbb40eda';
+import { newId } from './store.js?v=aabbb40eda';
+import { band, isFinished, isLive, lastRun, planToday, reschedule, scheduleOn, sendBack } from './score.js?v=aabbb40eda';
+import { norm, parseBulk } from './bulk.js?v=aabbb40eda';
+import { describe } from './views/topics.js?v=aabbb40eda';
 
 let opener;
 export function openDialog(html, label) {
@@ -110,6 +110,10 @@ export function logForm(app, task) {
   if ($('wipe')) $('wipe').onclick = () => { const l = today.at(-1); if (spend && l) { store.drop('expenses', l.id); const rest = today.slice(0, -1).reduce((x, y) => x + y.amount, 0); store.mark(day, task.id, rest || null); } else store.mark(day, task.id, null); closeDialog(); };
 }
 /* ---- the three plans ---- */
+/* every amount of money: parts of a dinar however they are typed, and a minus and a plus whose step grows with the amount */
+const val = (id) => ($(id) ? Math.max(0, Math.round(dec($(id).value, true) * 1000) / 1000) : 0), stepFor = (v) => (v < 20 ? 0.5 : v < 100 ? 1 : v < 500 ? 5 : 10);
+export function bump(id, dir) { const i = $(id), v = val(id); i.value = Math.max(0, Math.round((v + dir * stepFor(dir < 0 ? v - 0.001 : v)) * 1000) / 1000); i.dispatchEvent(new Event('input', { bubbles: true })); }
+const money = (id, label, value, extra = '') => `<div class="field"><label for="${id}">${label}</label><div class="amount">${iconButton('minus', `${t.less}: ${label}`, `data-do="bump" data-for="${id}" data-by="-1"`)}<input id="${id}" type="text" inputmode="decimal" autocomplete="off" value="${value ?? ''}" ${extra}>${iconButton('plus', `${t.moreOne}: ${label}`, `data-do="bump" data-for="${id}" data-by="1"`)}</div></div>`;
 const number = (id, label, value, extra = '') => `<div class="field"><label for="${id}">${label}</label><input id="${id}" type="number" inputmode="decimal" min="0" step="any" value="${value ?? ''}" ${extra}></div>`;
 const choice = (name, label, options, current) => `<fieldset><legend>${label}</legend><div class="chips">${Object.entries(options).map(([v, l]) => `<label><input type="radio" name="${name}" id="${name}-${v}" value="${v}" ${String(v) === String(current) ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div></fieldset>`;
 export function planForm(app, kind) { ({ health: healthForm, money: moneyForm, book: bookForm })[kind](app); }
@@ -125,17 +129,17 @@ function healthForm(app) {
 /* the plan with a fixed amount for each working day */
 export function moneyFlatForm(app) {
   const { store, life } = app, p = life.plan('money');
-  openDialog(`<form id="form" novalidate><h2>${t.moneyPlan}</h2><div class="pair">${number('salary', t.salary, p.salary, 'data-first')}${number('payday', t.payday, p.payday, 'max="31"')}</div><p class="muted">${t.shiftNote}</p><div class="pair">${number('daily', t.dailyWork, p.daily)}${number('weekly', t.weeklyRide, p.weekly?.amount)}</div><p class="says" id="says" aria-live="polite"></p><p class="error" id="form-error" role="alert"></p>${buttons()}</form>`, t.moneyPlan);
-  const read = () => ({ ...p, salary: +$('salary').value, payday: Math.min(31, Math.max(1, +$('payday').value || 1)), daily: +$('daily').value || 0, weekly: { ...p.weekly, amount: +$('weekly').value || 0 } }), left = (x) => x.salary - life.bills().reduce((a, b) => a + b.amount, 0) - x.daily * 22 - x.weekly.amount * 4.35;
+  openDialog(`<form id="form" novalidate><h2>${t.moneyPlan}</h2><div class="pair">${money('salary', t.salary, p.salary, 'data-first')}${number('payday', t.payday, p.payday, 'max="31"')}</div><p class="muted">${t.shiftNote}</p><div class="pair">${money('daily', t.dailyWork, p.daily)}${money('weekly', t.weeklyRide, p.weekly?.amount)}</div><p class="says" id="says" aria-live="polite"></p><p class="error" id="form-error" role="alert"></p>${buttons()}</form>`, t.moneyPlan);
+  const read = () => ({ ...p, salary: val('salary'), payday: Math.min(31, Math.max(1, +$('payday').value || 1)), daily: val('daily') || 0, weekly: { ...p.weekly, amount: val('weekly') || 0 } }), left = (x) => x.salary - life.bills().reduce((a, b) => a + b.amount, 0) - x.daily * 22 - x.weekly.amount * 4.35;
   const show = () => { const x = read(); $('says').textContent = left(x) < 0 ? t.moneyMinus : t.flatSays(cash(Math.round(left(x)))); }; $('form').oninput = show; show();
   $('form').onsubmit = (e) => { e.preventDefault(); const x = read(); if (!(x.salary > 0)) return fail('salary', t.needSalary); if (!(x.daily > 0)) return fail('daily', t.needTarget); if (left(x) < 0) return fail('daily', t.moneyMinus); store.setPlan('money', x); closeDialog(); };
 }
 /* a payment whose amount is free: the debt, or whatever is left at the end of the month */
 export function payForm(app, w) {
   const { life, book } = app, left = w.price - life.paid(w), have = life.purse(book).have, plan = w.debt ? life.forecast()[0]?.got[0]?.amount : have;
-  openDialog(`<form id="form" novalidate><h2>${esc(w.name)}</h2><p class="muted">${w.debt ? t.buyLeft(cash(left)) : `${t.upTo} <b>${cash(have)}</b>`}</p>${number('much', t.payHow, Math.min(left > 0 ? left : have, w.debt ? plan || left : w.step ? Math.min(life.next(w), have) : have), 'data-first')}<p class="error" id="form-error" role="alert"></p>${buttons(w.debt ? '' : `<button type="button" class="line" id="w-edit">${t.edit}</button>`, t.payIt)}</form>`, w.name);
+  openDialog(`<form id="form" novalidate><h2>${esc(w.name)}</h2><p class="muted">${w.debt ? t.buyLeft(cash(left)) : `${t.upTo} <b>${cash(have)}</b>`}</p>${money('much', t.payHow, Math.min(left > 0 ? left : have, w.debt ? plan || left : w.step ? Math.min(life.next(w), have) : have), 'data-first')}<p class="error" id="form-error" role="alert"></p>${buttons(w.debt ? '' : `<button type="button" class="line" id="w-edit">${t.edit}</button>`, t.payIt)}</form>`, w.name);
   if ($('w-edit')) $('w-edit').onclick = () => wishForm(app, w.id);
-  $('form').onsubmit = (e) => { e.preventDefault(); const n = Math.round(+$('much').value * 100) / 100, max = w.debt ? left : w.rest ? have : Math.min(left, have); if (!(n > 0)) return fail('much', t.needTarget); if (n > max) return fail('much', t.payMax(cash(max))); closeDialog(); app.payWish(w, n); };
+  $('form').onsubmit = (e) => { e.preventDefault(); const n = Math.round(val('much') * 100) / 100, max = w.debt ? left : w.rest ? have : Math.min(left, have); if (!(n > 0)) return fail('much', t.needTarget); if (n > max) return fail('much', t.payMax(cash(max))); closeDialog(); app.payWish(w, n); };
 }
 /** the bell: what is waiting, and reminders of your own */
 export function bellForm(app, adding) {
@@ -154,11 +158,11 @@ export function sizesForm(app) {
 function moneyForm(app) {
   if (app.life.plan('money')?.daily) return moneyFlatForm(app);
   const { store, life } = app, p = life.plan('money') || { payday: 1, fixed: {} }, goal = store.list('goals').find((g) => g.kind === 'save');
-  openDialog(`<form id="form" novalidate><h2>${t.moneyPlan}</h2><div class="pair">${number('salary', t.salary, p.salary, 'data-first')}${number('payday', t.payday, p.payday, 'max="28"')}</div><div class="pair">${Object.entries(t.fixed).map(([k, l]) => number(`fx-${k}`, l, p.fixed?.[k])).join('')}</div>${number('save-part', t.savePart, p.save)}<div class="chips quick">${[10, 15, 20, 30].map((n) => `<button type="button" class="line" data-p="${n}">${n}%</button>`).join('')}</div>${goal ? number('save-goal', t.saveGoal, goal.target) : ''}<div class="split" id="split"></div><p class="says" id="says" aria-live="polite"></p><p class="error" id="form-error" role="alert"></p>${buttons()}</form>`, t.moneyPlan);
-  const read = () => ({ salary: +$('salary').value, payday: Math.min(28, Math.max(1, +$('payday').value || 1)), fixed: Object.fromEntries(Object.keys(t.fixed).map((k) => [k, +$(`fx-${k}`).value || 0])), save: +$('save-part').value || 0 }), parts = (x) => { const a = Object.values(x.fixed).reduce((m, n) => m + n, 0); return [a, x.save, x.salary - a - x.save]; };
+  openDialog(`<form id="form" novalidate><h2>${t.moneyPlan}</h2><div class="pair">${money('salary', t.salary, p.salary, 'data-first')}${number('payday', t.payday, p.payday, 'max="28"')}</div><div class="pair">${Object.entries(t.fixed).map(([k, l]) => money(`fx-${k}`, l, p.fixed?.[k])).join('')}</div>${money('save-part', t.savePart, p.save)}<div class="chips quick">${[10, 15, 20, 30].map((n) => `<button type="button" class="line" data-p="${n}">${n}%</button>`).join('')}</div>${goal ? money('save-goal', t.saveGoal, goal.target) : ''}<div class="split" id="split"></div><p class="says" id="says" aria-live="polite"></p><p class="error" id="form-error" role="alert"></p>${buttons()}</form>`, t.moneyPlan);
+  const read = () => ({ salary: val('salary'), payday: Math.min(28, Math.max(1, +$('payday').value || 1)), fixed: Object.fromEntries(Object.keys(t.fixed).map((k) => [k, val(`fx-${k}`) || 0])), save: val('save-part') || 0 }), parts = (x) => { const a = Object.values(x.fixed).reduce((m, n) => m + n, 0); return [a, x.save, x.salary - a - x.save]; };
   const show = () => { const x = read(); if (!x.salary) { $('says').textContent = ''; $('split').innerHTML = ''; return; } const [a, b, c] = parts(x); $('split').innerHTML = [['a', a], ['b', b], ['c', c]].map(([k, v]) => `<i class="${k}" style="width:${Math.max(0, (v / x.salary) * 100)}%"></i>`).join(''); $('says').textContent = c < 0 ? t.moneyMinus : t.moneySays(cash(c / 30), cash(c)); };
-  $('form').oninput = show; show(); $('form').querySelectorAll('[data-p]').forEach((b) => { b.onclick = () => { $('save-part').value = Math.round((+$('salary').value || 0) * (+b.dataset.p / 100)); show(); }; });
-  $('form').onsubmit = (e) => { e.preventDefault(); const x = read(); if (!(x.salary > 0)) return fail('salary', t.needSalary); if (parts(x)[2] < 0) return fail('save-part', t.moneyMinus); store.setPlan('money', x); if (goal && +$('save-goal').value > 0) store.put('goals', { ...goal, target: +$('save-goal').value }); store.setSaving(x.save, x.payday); closeDialog(); };
+  $('form').oninput = show; show(); $('form').querySelectorAll('[data-p]').forEach((b) => { b.onclick = () => { $('save-part').value = Math.round((val('salary') || 0) * (+b.dataset.p / 100)); show(); }; });
+  $('form').onsubmit = (e) => { e.preventDefault(); const x = read(); if (!(x.salary > 0)) return fail('salary', t.needSalary); if (parts(x)[2] < 0) return fail('save-part', t.moneyMinus); store.setPlan('money', x); if (goal && val('save-goal') > 0) store.put('goals', { ...goal, target: val('save-goal') }); store.setSaving(x.save, x.payday); closeDialog(); };
 }
 export function bookForm(app, id) {
   const { store, life } = app, b = id && life.books().find((x) => x.id === id), raw = id && store.books[id], cur = life.book();
@@ -230,17 +234,17 @@ export function mealsForm(app, view = {}) {
 /* ---- something to buy with reward money ---- */
 export function wishForm(app, id) {
   const { store } = app, w = id && store.wishes[id];
-  openDialog(`<form id="form" novalidate><h2>${w ? t.editWish : t.addWish}</h2><div class="field"><label for="wi-name">${t.wishName}</label><input id="wi-name" dir="auto" maxlength="60" data-first placeholder="${t.wishEx}" value="${esc(w?.name)}"></div>${w?.steps || w?.rest ? '' : `<div class="pair">${number('wi-price', t.wishPrice, w?.price)}${number('wi-step', t.wishStep, w?.step, `placeholder="${t.optional}"`)}</div>`}<p class="error" id="form-error" role="alert"></p>${buttons(w ? `<button type="button" class="danger" id="gone">${t.remove}</button>` : '')}</form>`, t.addWish);
-  $('form').onsubmit = (e) => { e.preventDefault(); const name = $('wi-name').value.trim(), price = $('wi-price') ? Math.round(+$('wi-price').value * 100) / 100 : w.price, step = +$('wi-step')?.value || undefined; if (!name || (!(price > 0) && !w?.rest)) return fail(name ? 'wi-price' : 'wi-name', t.needWish); store.put('wishes', { ...(w || { id: newId(), order: Date.now() }), name, price, ...($('wi-step') && { step }) }); closeDialog(); };
+  openDialog(`<form id="form" novalidate><h2>${w ? t.editWish : t.addWish}</h2><div class="field"><label for="wi-name">${t.wishName}</label><input id="wi-name" dir="auto" maxlength="60" data-first placeholder="${t.wishEx}" value="${esc(w?.name)}"></div>${w?.steps || w?.rest ? '' : `<div class="pair">${money('wi-price', t.wishPrice, w?.price)}${money('wi-step', t.wishStep, w?.step, `placeholder="${t.optional}"`)}</div>`}<p class="error" id="form-error" role="alert"></p>${buttons(w ? `<button type="button" class="danger" id="gone">${t.remove}</button>` : '')}</form>`, t.addWish);
+  $('form').onsubmit = (e) => { e.preventDefault(); const name = $('wi-name').value.trim(), price = $('wi-price') ? Math.round(val('wi-price') * 100) / 100 : w.price, step = val('wi-step') || undefined; if (!name || (!(price > 0) && !w?.rest)) return fail(name ? 'wi-price' : 'wi-name', t.needWish); store.put('wishes', { ...(w || { id: newId(), order: Date.now() }), name, price, ...($('wi-step') && { step }) }); closeDialog(); };
   if ($('gone')) $('gone').onclick = () => { closeDialog(); store.drop('wishes', w.id); toast(t.removed(w.name), () => store.put('wishes', w)); };
 }
 /* ---- bills ---- */
 export function billForm(app, id) {
   const { store, life } = app, b = id && store.tasks[id], topic = store.topics.money ? 'money' : app.book.topics[0]?.id;
-  openDialog(`<form id="form" novalidate><h2>${b ? t.editBill : t.newBill}</h2><div class="field"><label for="bl-name">${t.billName}</label><input id="bl-name" dir="auto" maxlength="60" data-first placeholder="${t.billEx}" value="${esc(local(b?.title))}"></div><div class="pair">${number('bl-sum', t.billAmount, b?.amount)}${number('bl-day', t.billDay, b?.dom || toDate(app.now).getDate(), 'max="31"')}</div><p class="error" id="form-error" role="alert"></p>${buttons(b ? `<button type="button" class="danger" id="gone">${t.remove}</button>` : '')}</form>`, t.newBill);
+  openDialog(`<form id="form" novalidate><h2>${b ? t.editBill : t.newBill}</h2><div class="field"><label for="bl-name">${t.billName}</label><input id="bl-name" dir="auto" maxlength="60" data-first placeholder="${t.billEx}" value="${esc(local(b?.title))}"></div><div class="pair">${money('bl-sum', t.billAmount, b?.amount)}${number('bl-day', t.billDay, b?.dom || toDate(app.now).getDate(), 'max="31"')}</div><p class="error" id="form-error" role="alert"></p>${buttons(b ? `<button type="button" class="danger" id="gone">${t.remove}</button>` : '')}</form>`, t.newBill);
   /* the salary plan follows the real bills from today on */
   const sync = () => { const p = life.plan('money'); if (p) store.setPlan('money', { ...p, fixed: { ...p.fixed, bills: life.bills().reduce((a, x) => a + x.amount, 0) } }); };
-  $('form').onsubmit = (e) => { e.preventDefault(); const title = $('bl-name').value.trim(), amount = +$('bl-sum').value, dom = Math.round(+$('bl-day').value); if (!title || !(amount > 0)) return fail(title ? 'bl-sum' : 'bl-name', t.needBill); if (!(dom >= 1 && dom <= 31)) return fail('bl-day', t.needDom); store.put('tasks', { ...(b || { id: newId(), topic, type: 'bill', grace: 7, order: Date.now(), from: app.now, paid: {} }), title: b && title === local(b.title) ? b.title : title, amount, dom }); sync(); closeDialog(); };
+  $('form').onsubmit = (e) => { e.preventDefault(); const title = $('bl-name').value.trim(), amount = val('bl-sum'), dom = Math.round(+$('bl-day').value); if (!title || !(amount > 0)) return fail(title ? 'bl-sum' : 'bl-name', t.needBill); if (!(dom >= 1 && dom <= 31)) return fail('bl-day', t.needDom); store.put('tasks', { ...(b || { id: newId(), topic, type: 'bill', grace: 7, order: Date.now(), from: app.now, paid: {} }), title: b && title === local(b.title) ? b.title : title, amount, dom }); sync(); closeDialog(); };
   if ($('gone')) $('gone').onclick = () => { closeDialog(); store.drop('tasks', b.id); sync(); toast(t.removed(local(b.title)), () => { store.put('tasks', b); sync(); }); };
 }
 /* ---- extra savings: only ever adds ---- */

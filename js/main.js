@@ -1,18 +1,18 @@
-import { dec, t, cash, lang, local, setLang, dLong } from './i18n.js?v=eaca601604';
-import { plus, today } from './dates.js?v=eaca601604';
-import { Book, band, endRun, isFinished, lastRun, planToday, sendBack } from './score.js?v=eaca601604';
-import { finish, store } from './setup.js?v=eaca601604';
-import { actions as guideActions, add as guideAdd, guideView, setOff, tour } from './guide.js?v=eaca601604';
-import { DAYMAX, Life } from './life.js?v=eaca601604';
-import { notices } from './notices.js?v=eaca601604';
-import { $, burst, dayIcon, esc, floatUp, glide, icon, logo, roll, toast, tone } from './ui.js?v=eaca601604';
-import { stepsForm, bellForm, lineForm, projItemForm, moneyFlatForm, payForm, sizesForm, wishForm, billForm, bookForm, bulkForm, extraForm, mealsForm, recapForm, closeDialog, detailsForm, goalForm, logForm, openDialog, planForm, restoreFocus, taskForm, topicForm, weighForm, yearForm } from './forms.js?v=eaca601604';
-import { newId } from './store.js?v=eaca601604';
-import { enableDrag } from './drag.js?v=eaca601604';
-import { dayView, tick } from './views/day.js?v=eaca601604';
-import { topicsView } from './views/topics.js?v=eaca601604';
-import { progressView, tell } from './views/progress.js?v=eaca601604';
-import { gateView, profileView, tools } from './views/other.js?v=eaca601604';
+import { dec, t, cash, lang, local, setLang, dLong } from './i18n.js?v=aabbb40eda';
+import { plus, today } from './dates.js?v=aabbb40eda';
+import { Book, band, endRun, isFinished, lastRun, planToday, sendBack } from './score.js?v=aabbb40eda';
+import { finish, store } from './setup.js?v=aabbb40eda';
+import { actions as guideActions, add as guideAdd, guideView, setOff, tour } from './guide.js?v=aabbb40eda';
+import { DAYMAX, Life } from './life.js?v=aabbb40eda';
+import { notices } from './notices.js?v=aabbb40eda';
+import { $, burst, dayIcon, esc, floatUp, glide, icon, logo, roll, toast, tone } from './ui.js?v=aabbb40eda';
+import { bump, stepsForm, bellForm, lineForm, projItemForm, moneyFlatForm, payForm, sizesForm, wishForm, billForm, bookForm, bulkForm, extraForm, mealsForm, recapForm, closeDialog, detailsForm, goalForm, logForm, openDialog, planForm, restoreFocus, taskForm, topicForm, weighForm, yearForm } from './forms.js?v=aabbb40eda';
+import { newId } from './store.js?v=aabbb40eda';
+import { enableDrag } from './drag.js?v=aabbb40eda';
+import { dayView, tick } from './views/day.js?v=aabbb40eda';
+import { topicsView } from './views/topics.js?v=aabbb40eda';
+import { progressView, tell } from './views/progress.js?v=aabbb40eda';
+import { gateView, profileView, tools } from './views/other.js?v=aabbb40eda';
 
 const GATES = ['signin', 'signup', 'forgot', 'sent', 'full', 'confirm'], PAGES = ['today', 'topics', 'progress', 'profile'];
 const app = {
@@ -152,6 +152,7 @@ const actions = {
   bulk: () => bulkForm(app), close: closeDialog, span: (e) => { app.span = e.dataset.span; draw(); }, length: (e) => { app.length = +e.dataset.n; draw(); }, 'open-day': () => { app.page = 'today'; app.day = app.picked; draw(); scrollTo(0, 0); },
   column: (e) => showColumn(e), open: (e) => { app.day = e.dataset.day; app.preview = null; draw(); scrollTo(0, 0); }, jump: (e, ev) => { ev.preventDefault(); $(`panel-${e.dataset.id}`)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' }); }, download, 'set-look': (e) => store.setPref('look', e.dataset.lookTo), cup: (e, ev) => { const x = app.task(e.dataset.id), a = app.book.at(x, app.day), r = e.getBoundingClientRect(); touched = { id: x.id, x: 50, y: 50 }; navigator.vibrate?.(12); floatUp(r.left + r.width / 2, r.top + 14, '+1'); setCount(x.id, Math.max(0, a.value) + 1); }, 'set-lang': (e) => store.setPref('lang', e.dataset.lang), 'sign-out': async () => { app.gate = 'signin'; await store.signOut(); }, retry: () => store.retry(), backup: () => { app.saveFile(`roznama-${app.now}.json`, JSON.stringify(store.backup()), 'application/json'); }, restore: () => $('restore-file').click(), 'restore-yes': () => { const d = app.restoring; app.restoring = null; closeDialog(); toast(store.restore(d) ? t.restored : t.restoreBad); },
   'steps-go': () => stepsForm(store), copy: async (e) => { const i = $(e.dataset.for); try { await navigator.clipboard.writeText(i.value); } catch { i.select(); document.execCommand('copy'); } e.textContent = t.copied; setTimeout(() => { e.textContent = t.copy; }, 1800); },
+  bump: (e) => bump(e.dataset.for, +e.dataset.by),
   'ask-delete': () => openDialog(`<h2>${t.deleteAsk}</h2><p>${t.deleteText}</p><div class="actions"><button type="button" class="danger solid" data-do="delete-account">${t.deleteYes}</button><button type="button" class="line" data-do="close" data-first>${t.cancel}</button></div>`, t.deleteAsk),
   'delete-account': async () => { closeDialog(); app.gate = 'signup'; const r = await store.deleteAccount(); if (r?.error) toast(t.fault[r.error] || t.fault.other); },
   'show-pass': (e) => { const i = $(e.dataset.for), on = i.type === 'password'; i.type = on ? 'text' : 'password'; e.textContent = on ? t.hidePass : t.showPass; },
