@@ -1,5 +1,5 @@
 // The day as a garden: bare and colourless at first; every finished task plants something, every finished topic builds something.
-import { esc } from './ui.js?v=c0e6c41904';
+import { esc } from './ui.js?v=04139764b8';
 
 const leafy = (y, c = '#6fb27a') => `<path d="M30 ${y}c-9 1-13-4-13-11 8 0 13 4 13 11ZM30 ${y - 5}c9 1 13-4 13-11-8 0-13 4-13 11Z" fill="${c}"/>`;
 const stem = (top, y = 52) => `<path d="M30 60V${top}" stroke="#569a65" stroke-width="2.600" stroke-linecap="round" fill="none"/>${leafy(y)}`;
@@ -84,7 +84,7 @@ export function pieces(n, W = 1000) {
   const order = out.map((x, i) => [x[2], i]).sort((a, b) => a[0] - b[0] || a[1] - b[1]); order.forEach(([, i], rank) => { out[i][2] = rank; }); // from the ground up
   out.faint = faint.join(''); cut.set(id, out); return out;
 }
-const pane = (n, W, fit) => { const list = pieces(n, W); return `<svg class="panes" viewBox="0 0 ${W} 206" preserveAspectRatio="${fit}" aria-hidden="true">${list.map(([d, c, o]) => `<path d="${d}" class="off-g"/><path d="${d}" class="on-g" style="--o:${o * 10};fill:${c}"/>`).join('')}<path class="faint" d="${list.faint}"/></svg>`; };
+const pane = (n, W, fit) => { const list = pieces(n, W); return `<svg class="panes" viewBox="0 0 ${W} 206" preserveAspectRatio="${fit}" aria-hidden="true">${list.map(([d, c, o], i) => `<path d="${d}" class="off-g g${i % 4}"/><path d="${d}" class="on-g" style="--o:${o * 10};fill:${c}"/>`).join('')}<path class="faint" d="${list.faint}"/></svg>`; };
 /** `glass` is { n, done }: how many pieces there are and how many are coloured; without it the picture follows the score */
 export function world(p, load, body, cls = '') {
   const { n, done } = load?.glass || { n: 40, done: Math.round((p || 0) * 0.4) }, size = Math.max(3, Math.min(100, n)), lit = done >= n && n ? size : Math.min(size - 1, n > 100 ? Math.floor((done / n) * 100) : done), g = Math.max(0, lit) * 10;

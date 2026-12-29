@@ -1,6 +1,6 @@
 // The same store the pages already use, kept in step with the database.
 // Every change is written on the device first, then sent; what couldn't be sent waits and goes out later.
-import { KINDS, Store, VERSION } from './store.js?v=c0e6c41904';
+import { KINDS, Store, VERSION } from './store.js?v=04139764b8';
 const ALL = ['prefs', ...KINDS], BATCH = 200, PAGE = 1000;
 const read = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };

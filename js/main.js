@@ -1,18 +1,18 @@
-import { dec, t, cash, lang, local, setLang, dLong } from './i18n.js?v=c0e6c41904';
-import { plus, today } from './dates.js?v=c0e6c41904';
-import { Book, band, endRun, isFinished, lastRun, planToday, sendBack } from './score.js?v=c0e6c41904';
-import { finish, store } from './setup.js?v=c0e6c41904';
-import { actions as guideActions, add as guideAdd, guideView, setOff, tour } from './guide.js?v=c0e6c41904';
-import { DAYMAX, Life } from './life.js?v=c0e6c41904';
-import { notices } from './notices.js?v=c0e6c41904';
-import { $, burst, dayIcon, esc, floatUp, glide, icon, logo, roll, toast, tone } from './ui.js?v=c0e6c41904';
-import { clockForm, bump, stepsForm, bellForm, lineForm, projItemForm, moneyFlatForm, payForm, sizesForm, wishForm, billForm, bookForm, bulkForm, mealsForm, recapForm, closeDialog, detailsForm, goalForm, logForm, openDialog, planForm, restoreFocus, taskForm, topicForm, weighForm, yearForm } from './forms.js?v=c0e6c41904';
-import { newId } from './store.js?v=c0e6c41904';
-import { enableDrag } from './drag.js?v=c0e6c41904';
-import { dayView, tick } from './views/day.js?v=c0e6c41904';
-import { topicsView } from './views/topics.js?v=c0e6c41904';
-import { progressView, tell } from './views/progress.js?v=c0e6c41904';
-import { gateView, profileView, tools } from './views/other.js?v=c0e6c41904';
+import { dec, t, cash, lang, local, setLang, dLong } from './i18n.js?v=04139764b8';
+import { plus, today } from './dates.js?v=04139764b8';
+import { Book, band, endRun, isFinished, lastRun, planToday, sendBack } from './score.js?v=04139764b8';
+import { finish, store } from './setup.js?v=04139764b8';
+import { actions as guideActions, add as guideAdd, guideView, setOff, tour } from './guide.js?v=04139764b8';
+import { DAYMAX, Life } from './life.js?v=04139764b8';
+import { notices } from './notices.js?v=04139764b8';
+import { $, burst, dayIcon, esc, floatUp, glide, icon, logo, roll, toast, tone } from './ui.js?v=04139764b8';
+import { clockForm, bump, stepsForm, bellForm, lineForm, projItemForm, moneyFlatForm, payForm, sizesForm, wishForm, billForm, bookForm, bulkForm, mealsForm, recapForm, closeDialog, detailsForm, goalForm, logForm, openDialog, planForm, restoreFocus, taskForm, topicForm, weighForm, yearForm } from './forms.js?v=04139764b8';
+import { newId } from './store.js?v=04139764b8';
+import { enableDrag } from './drag.js?v=04139764b8';
+import { dayView, tick } from './views/day.js?v=04139764b8';
+import { topicsView } from './views/topics.js?v=04139764b8';
+import { progressView, tell } from './views/progress.js?v=04139764b8';
+import { gateView, profileView, tools } from './views/other.js?v=04139764b8';
 
 const GATES = ['signin', 'signup', 'forgot', 'sent', 'full', 'confirm'], PAGES = ['today', 'topics', 'progress', 'profile'];
 const app = {
