@@ -1,10 +1,10 @@
-import { cupsBy } from '../life.js?v=fff8661c87';
-import { clockText, t, lang, cash, dFull, dLong, dShort, local, num } from '../i18n.js?v=fff8661c87';
-import { toDate, plus, range, weekday, weekStart } from '../dates.js?v=fff8661c87';
-import { band, BONUS } from '../score.js?v=fff8661c87';
-import { badge, bloom, esc, WEEK_TINT, icon, iconButton, hue, tip, tone } from '../ui.js?v=fff8661c87';
-import { living, sample, world } from '../world.js?v=fff8661c87';
-import { lineOf } from '../lines.js?v=fff8661c87';
+import { cupsBy } from '../life.js?v=3953c65c61';
+import { clockText, t, lang, cash, dFull, dLong, dShort, local, num } from '../i18n.js?v=3953c65c61';
+import { toDate, plus, range, weekday, weekStart } from '../dates.js?v=3953c65c61';
+import { band, BONUS } from '../score.js?v=3953c65c61';
+import { badge, bloom, esc, WEEK_TINT, icon, iconButton, hue, tip, tone } from '../ui.js?v=3953c65c61';
+import { living, sample, world } from '../world.js?v=3953c65c61';
+import { lineOf } from '../lines.js?v=3953c65c61';
 
 export const startCard = () => `<section class="start">${badge('leaf', 60, 'huge')}<h2>${t.startTitle}</h2><p>${t.startText}</p><div class="actions"><button type="button" class="main" data-do="new-topic">${t.addTopic}</button><button type="button" class="line" data-do="bulk">${t.startMany}</button></div></section>`;
 
