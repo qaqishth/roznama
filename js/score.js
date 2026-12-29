@@ -4,7 +4,7 @@
 //                 its value for a day lives in days[date][taskId]; -1 means X.
 // One-off task:   runs = [{ from, to, end: null|done|x|back }], the spans it sat on "today".
 // Every topic is worth the same share of the day; inside it, the day's tasks share equally.
-import { plus, range, toDate, lastOfMonth, weekday, iso } from './dates.js?v=aabbb40eda';
+import { plus, range, toDate, lastOfMonth, weekday, iso } from './dates.js?v=9915d9d6a4';
 
 export const BONUS = 5; // points a day gets when extra money was put aside; not putting any never costs a point
 /** the bill date a day belongs to: shown from 3 days before, until the next one comes up */
@@ -69,7 +69,7 @@ export class Book {
         const target = this.limitOf(t.limit, day), logged = raw != null && !x;
         return { plan: { ...plan, unit: t.unit, target, limit: true }, value, logged, x, out: false, over: logged && target != null && value > target, done: !logged ? 0 : target == null || value <= target ? 1 : target <= 0 ? 0 : Math.max(0, 1 - (value - target) / (target * 0.5)) };
       }
-      return { plan, value, x, out: false, done: value <= 0 ? (t.flex === 'shift' && plan.target === 0 && !x ? 1 : 0) : plan.unit && plan.target ? Math.min(1, value / plan.target) : 1 };
+      return { plan, value, x, out: false, done: value <= 0 ? 0 : plan.unit && plan.target ? Math.min(1, (value + (t.flex === 'shift' ? this.limitOf('kept', day) || 0 : 0)) / plan.target) : 1 };
     }
     const run = this.runOn(t, day);
     if (!run) return null;

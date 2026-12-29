@@ -1,8 +1,8 @@
 // Calculations behind the built-in topics: calories and weight, salary and spending, books, goals, medals.
 // No DOM here. Health figures are estimates (Mifflin-St Jeor, 7700 kcal per kg), kept inside safe limits.
-import { iso, plus, range, toDate, weekday, weekStart } from './dates.js?v=aabbb40eda';
-import { mean } from './score.js?v=aabbb40eda';
-import { PRAYERS } from './core.js?v=aabbb40eda';
+import { iso, plus, range, toDate, weekday, weekStart } from './dates.js?v=9915d9d6a4';
+import { mean } from './score.js?v=9915d9d6a4';
+import { PRAYERS } from './core.js?v=9915d9d6a4';
 
 const KCAL_PER_KG = 7700, ACTIVITY = { low: 1.2, mid: 1.375, high: 1.55 };
 /** centimetres lost for each kilo, roughly */
@@ -32,7 +32,7 @@ export class Life {
   /** the day expectations are counted from: today, or the first day when that is still ahead */
   get base() { const s = this.s.plans?.start?.day; return s && s > this.now ? s : this.now; }
   value(id, day) { return Math.max(0, this.s.days[day]?.[id] || 0); }
-  limit(kind, day) { return kind === 'project' ? this.workOn(day)?.target ?? null : kind === 'books' ? this.readOn(day)?.target ?? null : kind === 'shift' ? this.shiftOn(day)?.target ?? null : kind === 'calories' ? this.health(day)?.limit ?? null : kind === 'protein' ? this.health(day)?.protein ?? null : this.money(day)?.limit ?? null; }
+  limit(kind, day) { return kind === 'project' ? this.workOn(day)?.target ?? null : kind === 'books' ? this.readOn(day)?.target ?? null : kind === 'shift' ? this.shiftOn(day)?.target ?? null : kind === 'kept' ? Math.max(0, this.shiftOn(day)?.kept || 0) : kind === 'calories' ? this.health(day)?.limit ?? null : kind === 'protein' ? this.health(day)?.protein ?? null : this.money(day)?.limit ?? null; }
 
   /* ---- body ---- */
   weights() { return this.keep('w', () => Object.values(this.s.weights).sort((a, b) => (a.id < b.id ? -1 : 1))); }
@@ -189,10 +189,13 @@ export class Life {
     return this.keep(`rd${day}`, () => { const list = Object.values(this.s.books).filter((b) => !b.skip), size = Object.fromEntries(list.map((b) => [b.id, b.pages])), got = {}; for (const b of list) got[b.id] = Math.min(b.pages, b.already || 0); const total = list.reduce((a, b) => a + b.pages - got[b.id], 0); let read = 0; for (const r of this.reads()) if (r.day < day && size[r.book]) { const n = Math.min(r.n, size[r.book] - got[r.book]); got[r.book] += n; read += n; }
       const left = total - read, days = range(day, day > p.end ? plus(day, 29) : p.end).length, all = range(p.from, p.end).length, due = Math.min(total, (total / all) * (range(p.from, day).length - 1)); return left > 0 ? { left, days, total, target: Math.ceil(left / days), gap: Math.round(read - due) } : null; });
   }
-  /* ---- working hours: extra hours are kept, and only hours already kept can shorten a later day ---- */
+  /* ---- working hours: the task is the same every day; hours over or under it add up in a running balance,
+     and extra hours already in it cover a shorter day so its score isn't lowered ---- */
   shiftOn(day) {
-    const task = Object.values(this.s.tasks).find((x) => x.flex === 'shift'), from = task?.sched?.[0]?.from; if (!task || day < from) return null; const off = this.s.topics[task.topic]?.off || [], base = task.hours || 8;
-    return this.keep(`sh${day}`, () => { let kept = 0; for (let d = from; d < day; d = plus(d, 1)) { const v = this.s.days[d] || {}; if (v[`off:${task.id}`]) continue; kept = Math.max(0, kept + Math.min(DAYMAX, Math.max(0, v[task.id] || 0)) - (off.includes(weekday(d)) ? 0 : base)); } kept = Math.round(kept * 100) / 100; const free = off.includes(weekday(day)); return { base, kept, free, target: free ? null : Math.max(0, base - kept) }; });
+    const task = Object.values(this.s.tasks).find((x) => x.flex === 'shift'), from = task?.sched?.[0]?.from; if (!task || day < from) return null; const off = this.s.topics[task.topic]?.off || [], base = task.hours || 8, free = off.includes(weekday(day));
+    const kept = this.keep(`sh${day}`, () => { let sum = 0; for (let d = from; d < day; d = plus(d, 1)) { const v = this.s.days[d]?.[task.id]; if (v > 0 && !this.s.days[d][`off:${task.id}`]) sum += Math.min(DAYMAX, v) - (off.includes(weekday(d)) ? 0 : base); } return Math.round(sum * 100) / 100; }); // a day with no hours written is left out
+    const v = Math.max(0, this.s.days[day]?.[task.id] || 0), after = Math.round((kept + v - (free ? 0 : base)) * 100) / 100; // today joins once it is a full day, or one the extra hours cover
+    return { base, kept, free, target: free ? null : base, balance: v > 0 && (free || day < this.now || v >= base || after >= 0) ? after : kept };
   }
   /** this year's reading: every book that isn't left out and wasn't finished in an earlier year */
   yearBooks() {

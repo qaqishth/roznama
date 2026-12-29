@@ -1,9 +1,9 @@
-import { t, lang, cash, dFull, dLong, dShort, local, num } from '../i18n.js?v=aabbb40eda';
-import { toDate, plus, range, weekday, weekStart } from '../dates.js?v=aabbb40eda';
-import { band, BONUS } from '../score.js?v=aabbb40eda';
-import { badge, bloom, esc, WEEK_TINT, icon, iconButton, hue, tip, tone } from '../ui.js?v=aabbb40eda';
-import { living, sample, world } from '../world.js?v=aabbb40eda';
-import { lineOf } from '../lines.js?v=aabbb40eda';
+import { t, lang, cash, dFull, dLong, dShort, local, num } from '../i18n.js?v=9915d9d6a4';
+import { toDate, plus, range, weekday, weekStart } from '../dates.js?v=9915d9d6a4';
+import { band, BONUS } from '../score.js?v=9915d9d6a4';
+import { badge, bloom, esc, WEEK_TINT, icon, iconButton, hue, tip, tone } from '../ui.js?v=9915d9d6a4';
+import { living, sample, world } from '../world.js?v=9915d9d6a4';
+import { lineOf } from '../lines.js?v=9915d9d6a4';
 
 export const startCard = () => `<section class="start">${badge('leaf', 60, 'huge')}<h2>${t.startTitle}</h2><p>${t.startText}</p><div class="actions"><button type="button" class="main" data-do="new-topic">${t.addTopic}</button><button type="button" class="line" data-do="bulk">${t.startMany}</button></div></section>`;
 
@@ -60,7 +60,7 @@ const pagesWhy = (life, day) => { const r = life.readOn(day); return r ? t.pages
 /* one block for every hour of the day's work; the card itself is coloured only when they are all there */
 const hourBar = (a) => `<span class="hours" aria-hidden="true">${Array.from({ length: Math.ceil(a.plan.target) }, (_, i) => `<i style="--h:${Math.round(Math.max(0, Math.min(1, (a.value - i) / Math.min(1, a.plan.target - i))) * 100)}%"></i>`).join('')}</span>`;
 /* the hours kept from longer days */
-function hoursWhy(life, task, day) { const s = life.shiftOn(day), over = s && !s.free && life.value(task.id, day) > s.target ? Math.round((life.value(task.id, day) - s.target) * 100) / 100 : 0; return !s ? '' : over ? t.hoursOver(num(over, 2)) : s.kept && !s.free ? t.hoursKept(num(s.kept, 2)) : ''; }
+function hoursWhy(life, day) { const b = life.shiftOn(day)?.balance || 0; return b > 0 ? `<b class="bal up">${t.hoursOver(num(b, 2))}</b>` : b < 0 ? `<b class="bal down">${t.hoursUnder(num(-b, 2))}</b>` : ''; }
 /* work longer than one day: how much of the whole thing is behind, today's minutes included */
 function wholeOf(life, w, task, day) {
   const today = life.value(task.id, day), done = Math.min(w.need, w.done + today), p = Math.floor((done / w.need) * 100), over = w.done + today >= w.need && life.place(w.before + today);
@@ -112,7 +112,7 @@ export function dayView(book, life, day, preview) {
   const grouped = (list) => { const same = (k) => list.filter((b) => b.group === k.group); return list.filter((k) => !k.group || same(k)[0] === k).map((k) => (k.group && same(k).length > 1 ? { ...k, title: t.billsOne, note: same(k).map((b) => `${b.title} ${cash(b.amount)}`).join(t.comma), amount: same(k).reduce((a, b) => a + b.amount, 0) } : k)); };
   const rank = (k) => { const a = book.at(k, day); return a.bonus ? 3 : k.type === 'bill' ? 1 : k.type === 'rep' ? 0 : 2; };
   const panels = topics.map((x) => {
-    const s = book.topicOn(x, day), v = Math.round(s.share * 100), list = grouped(book.of(x.id).map((k) => { const w = k.flex === 'project' && life.workOn(day); return w ? { ...k, title: w.title, note: t.okWhen(w.week.ok), why: shift(life, w, k, day), whole: wholeOf(life, w, k, day) } : k.flex === 'books' ? { ...k, why: pagesWhy(life, day) } : k.flex === 'shift' ? { ...k, why: hoursWhy(life, k, day) } : k; }).filter((k) => book.at(k, day)).sort((a, b) => rank(a) - rank(b)));
+    const s = book.topicOn(x, day), v = Math.round(s.share * 100), list = grouped(book.of(x.id).map((k) => { const w = k.flex === 'project' && life.workOn(day); return w ? { ...k, title: w.title, note: t.okWhen(w.week.ok), why: shift(life, w, k, day), whole: wholeOf(life, w, k, day) } : k.flex === 'books' ? { ...k, why: pagesWhy(life, day) } : k.flex === 'shift' ? { ...k, why: hoursWhy(life, day) } : k; }).filter((k) => book.at(k, day)).sort((a, b) => rank(a) - rank(b)));
     return `<section class="panel-t" ${hue(x)} id="panel-${esc(x.id)}" ${tone(v)}><header><h2><button type="button" class="room" id="room-${esc(x.id)}" data-do="room" data-id="${esc(x.id)}" title="${t.openTopic}">${badge(x.icon, v)}<span>${esc(x.name)}</span>${icon('next')}</button></h2><strong dir="ltr">${v}%</strong>${isNow ? iconButton('plus', `${t.addToday}: ${x.name}`, `id="add-${esc(x.id)}" data-do="new-task" data-topic="${esc(x.id)}" data-now="1"`, 'round') : ''}</header>${book.freeOn(x.id, day) ? `<p class="muted">${v ? t.freeDone(BONUS) : t.freeDay(BONUS)}</p>` : x.later && !s.tasks ? `<p class="muted">${t.notYet}</p>` : !s.tasks ? `<p class="warn">${isNow ? t.noTaskToday : t.noTaskThen}</p>` : !s.counted ? `<p class="warn">${t.allX}</p>` : ''}<ul class="tiles ${x.id === 'vits' ? 'caps' : x.id === 'pray' ? 'squares' : x.id === 'sleep' ? 'squares two' : ''}">${list.map((k) => tile(book, life, k, day)).join('')}</ul></section>`;
   }).join('');
   return `${head}${isNow ? `<div class="push">${garland(book)}${nudge(book, life)}</div>${quiet ? ahead(life) : ''}${setup(life)}` : ''}<div class="panels" data-drop="today">${panels || `<p class="muted">${t.noTopicsThen}</p>`}</div>${isNow ? waiting(book) : ''}`;
