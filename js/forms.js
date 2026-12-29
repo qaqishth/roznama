@@ -1,14 +1,15 @@
 // The three dialogs: task, topic, and adding a whole list from text.
-import { clockText, dec, t, cash, dLong, dMonth, dShort, local, num } from './i18n.js?v=901017e37a';
-import { plus, range, toDate, weekday } from './dates.js?v=901017e37a';
-import { $, badge, bloom, esc, WEEK_TINT, icon, ICONS, iconButton, heatKey, ring, tip, toast, tintOf, TINTS, tone, hue } from './ui.js?v=901017e37a';
-import { sample, world } from './world.js?v=901017e37a';
-import { CATEGORIES } from './core.js?v=901017e37a';
-import { NUTRIENTS, CM, healthPlan, LOWEST, lowestWeight } from './life.js?v=901017e37a';
-import { newId } from './store.js?v=901017e37a';
-import { band, isFinished, isLive, lastRun, planToday, reschedule, scheduleOn, sendBack } from './score.js?v=901017e37a';
-import { norm, parseBulk } from './bulk.js?v=901017e37a';
-import { describe } from './views/topics.js?v=901017e37a';
+import { finds, guess, LINES, LINE_GROUPS } from './icons.js?v=86f7301344';
+import { clockText, dec, t, cash, dLong, dMonth, dShort, local, num } from './i18n.js?v=86f7301344';
+import { plus, range, toDate, weekday } from './dates.js?v=86f7301344';
+import { $, badge, bloom, esc, WEEK_TINT, icon, ICONS, iconButton, heatKey, ring, tip, toast, tintOf, TINTS, tone, hue } from './ui.js?v=86f7301344';
+import { sample, world } from './world.js?v=86f7301344';
+import { CATEGORIES } from './core.js?v=86f7301344';
+import { NUTRIENTS, CM, healthPlan, LOWEST, lowestWeight } from './life.js?v=86f7301344';
+import { newId } from './store.js?v=86f7301344';
+import { band, isFinished, isLive, lastRun, planToday, reschedule, scheduleOn, sendBack } from './score.js?v=86f7301344';
+import { norm, parseBulk } from './bulk.js?v=86f7301344';
+import { describe } from './views/topics.js?v=86f7301344';
 
 let opener;
 export function openDialog(html, label) {
@@ -22,6 +23,14 @@ const buttons = (more = '', save = t.save) => `<div class="actions"><button clas
 const fail = (id, text) => { const e = $('form-error'); e.textContent = text; $(id)?.setAttribute('aria-invalid', 'true'); $(id)?.focus(); };
 const lastPlan = (x) => [...(x?.sched || [])].filter((s) => s.kind !== 'none').pop();
 
+/* every picture there is, in groups and with a search; a task left on `auto` takes the one that fits its title */
+const iconPicker = (now, topic) => { const one = (k, art) => `<label data-k="${k}"><input type="radio" name="icon" value="${k}" ${k === (now || '') ? 'checked' : ''} aria-label="${k || t.iconAuto}"><span>${art}</span></label>`; return `<details class="pick-i" ${topic ? '' : ''}><summary><span class="now-i" id="now-i"></span><b>${t.icon}</b><small>${t.iconPick}</small></summary><input id="icon-q" type="search" dir="auto" autocomplete="off" placeholder="${t.iconFind}" aria-label="${t.iconFind}"><div class="icon-box">${topic ? `<div class="icons">${ICONS.map((k) => one(k, badge(k, 100))).join('')}</div>` : `<div class="icons auto-i">${one('', `<b>${t.iconAuto}</b>`)}</div>`}${LINE_GROUPS.map(([g, list]) => `<section><h4>${esc(local(g))}</h4><div class="icons">${list.map((k) => one(k, icon(k))).join('')}</div></section>`).join('')}<p class="muted" id="icon-none" hidden>${t.iconNone}</p></div></details>`; };
+function liveIcons(titleId, topic) {
+  const f = $('form'), show = () => { const k = f.querySelector('[name=icon]:checked')?.value || guess($(titleId).value) || (topic ? 'star' : 'circle-check'); $('now-i').innerHTML = ICONS.includes(k) ? badge(k, 100) : icon(k); };
+  f.addEventListener('change', (e) => { if (e.target.name === 'icon') show(); }); $(titleId).addEventListener('input', show); show();
+  $('icon-q').oninput = (e) => { e.stopPropagation(); const q = $('icon-q').value; let n = 0; f.querySelectorAll('.icon-box [data-k]').forEach((l) => { const k = l.dataset.k, ok = !q.trim() || (!!LINES[k] && finds(k, q)); l.hidden = !ok; n += ok; }); f.querySelectorAll('.icon-box section').forEach((x) => { x.hidden = !x.querySelector('[data-k]:not([hidden])'); }); $('icon-none').hidden = n > 0; };
+  $('icon-q').onkeydown = (e) => { if (e.key === 'Enter') e.preventDefault(); };
+}
 export function taskForm(app, task, topicId, forToday) {
   const { store, book } = app, s = (task?.type === 'rep' && lastPlan(task)) || {}, kind = task?.type === 'rep' ? s.kind : 'once', on = (c) => (c ? 'checked' : ''), onDay = task && book.onToday(task) && !lastRun(task).end;
   const kinds = [['once', t.once], ['day', t.daily], ['week', t.weekly], ['month', t.monthlyShort]];
@@ -29,6 +38,7 @@ export function taskForm(app, task, topicId, forToday) {
     <div class="field"><label for="title">${t.task}</label><input id="title" maxlength="120" autocomplete="off" dir="auto" data-first value="${esc(local(task?.title))}"></div>
     <div class="field"><label for="note">${t.note}</label><textarea id="note" rows="2" maxlength="400" dir="auto" placeholder="${t.noteEx}">${esc(local(task?.note))}</textarea></div>
     <div class="field"><label for="topic">${t.topic}</label><select id="topic">${book.topics.map((p) => `<option value="${esc(p.id)}" ${p.id === (task?.topic || topicId) ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></div>
+    ${task?.id === 'water' ? '' : iconPicker(task?.icon)}
     <fieldset><legend>${t.repeat}</legend><div class="chips">${kinds.map(([v, l]) => `<label><input type="radio" name="kind" id="kind-${v}" value="${v}" ${on(v === kind)}><span>${l}</span></label>`).join('')}</div></fieldset>
     <div data-for="once" class="pair">${task ? '' : `<label class="tick"><input type="checkbox" id="now" ${on(forToday)}>${t.putToday}</label>`}<div class="field"><label for="due">${t.dueDate}</label><input id="due" type="date" value="${esc(task?.due)}"></div></div>
     <fieldset data-for="week"><legend>${t.whichDays}</legend><div class="chips">${t.wdShort.map((w, i) => `<label><input type="checkbox" name="wd" id="wd-${i}" value="${i}" ${on(s.days?.includes(i))}><span>${w}</span></label>`).join('')}</div></fieldset>
@@ -38,11 +48,11 @@ export function taskForm(app, task, topicId, forToday) {
     ${buttons(task ? `${onDay ? `<button type="button" class="line" id="back">${t.sendBack}</button>` : ''}${task.type === 'rep' ? `<button type="button" class="line" id="stop">${isLive(task, book.now) ? t.stop : t.restart}</button>` : ''}<button type="button" class="danger" id="gone">${t.remove}</button>` : '')}</form>`, task ? t.editTask : t.newTask);
   const f = $('form'), now = book.now, pickKind = () => f.querySelector('[name=kind]:checked').value;
   const shape = () => { const k = pickKind(); f.querySelectorAll('[data-for]').forEach((e) => { e.hidden = !e.dataset.for.split(' ').includes(k); }); if ($('goal')) $('goal').hidden = !$('count').checked; };
-  f.onchange = shape; shape();
+  f.onchange = shape; shape(); if ($('icon-q')) liveIcons('title');
   const save = (x) => { store.put('tasks', x); closeDialog(); };
   f.onsubmit = (e) => {
     e.preventDefault(); const k = pickKind(), title = $('title').value.trim(); if (!title) return fail('title', t.needTitle); const same = (v, old) => (v === (local(old) || '') ? old : v), note = $('note').value.trim();
-    let x = { ...(task || { id: newId(), order: Date.now() }), title: same(title, task?.title), note: same(note, task?.note) || '', topic: $('topic').value, type: k === 'once' ? 'once' : 'rep' };
+    let x = { ...(task || { id: newId(), order: Date.now() }), title: same(title, task?.title), note: same(note, task?.note) || '', topic: $('topic').value, type: k === 'once' ? 'once' : 'rep' }; const pic = f.querySelector('[name=icon]:checked')?.value; if (pic) x.icon = pic; else delete x.icon;
     if (k === 'once') { x.due = $('due').value || null; x.runs ??= []; if ($('now')?.checked) x = planToday(x, now); } else {
       const n = { from: now, kind: k };
       if (k === 'week') { n.days = [...f.querySelectorAll('[name=wd]:checked')].map((i) => +i.value); if (!n.days.length) return fail('wd-0', t.needDay); }
@@ -59,7 +69,8 @@ export function taskForm(app, task, topicId, forToday) {
 }
 export function topicForm(app, topic) {
   const { store, book } = app, i = book.topics.findIndex((p) => p.id === topic?.id);
-  openDialog(`<form id="form" novalidate><h2>${topic ? t.editTopic : t.newTopic}</h2><div class="field"><label for="name">${t.topicName}</label><input id="name" maxlength="60" autocomplete="off" dir="auto" data-first placeholder="${t.topicEx}" value="${esc(local(topic?.name))}"></div><fieldset><legend>${t.icon}</legend><div class="icons">${ICONS.map((k) => `<label><input type="radio" name="icon" value="${k}" ${k === (topic?.icon || 'star') ? 'checked' : ''} aria-label="${k}"><span>${badge(k, 100)}</span></label>`).join('')}</div></fieldset><fieldset><legend>${t.color}</legend><div class="tints">${TINTS.map((k) => `<label data-t="${k}"><input type="radio" name="tint" value="${k}" ${k === tintOf(topic || { tint: (book.topics.length % 9) + 1 }) ? 'checked' : ''} aria-label="${t.color} ${k}"><span></span></label>`).join('')}</div></fieldset><p class="error" id="form-error" role="alert"></p>${buttons(i > 0 ? `<button type="button" class="line" id="up">${t.moveUp}</button>` : '')}</form>`, topic ? t.editTopic : t.newTopic);
+  openDialog(`<form id="form" novalidate><h2>${topic ? t.editTopic : t.newTopic}</h2><div class="field"><label for="name">${t.topicName}</label><input id="name" maxlength="60" autocomplete="off" dir="auto" data-first placeholder="${t.topicEx}" value="${esc(local(topic?.name))}"></div>${iconPicker(topic?.icon || 'star', true)}<fieldset><legend>${t.color}</legend><div class="tints">${TINTS.map((k) => `<label data-t="${k}"><input type="radio" name="tint" value="${k}" ${k === tintOf(topic || { tint: (book.topics.length % 9) + 1 }) ? 'checked' : ''} aria-label="${t.color} ${k}"><span></span></label>`).join('')}</div></fieldset><p class="error" id="form-error" role="alert"></p>${buttons(i > 0 ? `<button type="button" class="line" id="up">${t.moveUp}</button>` : '')}</form>`, topic ? t.editTopic : t.newTopic);
+  liveIcons('name', true);
   $('form').onsubmit = (e) => { e.preventDefault(); const name = $('name').value.trim(); if (!name) return fail('name', t.needName); store.put('topics', { ...(topic || { id: newId(), order: Date.now(), from: book.now }), name: topic && name === local(topic.name) ? topic.name : name, icon: $('form').querySelector('[name=icon]:checked').value, tint: +$('form').querySelector('[name=tint]:checked').value }); closeDialog(); };
   if ($('up')) $('up').onclick = () => { const a = book.topics[i], b = book.topics[i - 1]; store.put('topics', { ...a, order: b.order }); store.put('topics', { ...b, order: a.order }); closeDialog(); };
 }

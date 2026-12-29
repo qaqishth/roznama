@@ -1,5 +1,6 @@
-import { t, lang } from './i18n.js?v=901017e37a';
-import { band } from './score.js?v=901017e37a';
+import { LINES } from './icons.js?v=86f7301344';
+import { t, lang } from './i18n.js?v=86f7301344';
+import { band } from './score.js?v=86f7301344';
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 export const $ = (id) => document.getElementById(id);
 const paths = {
@@ -27,7 +28,7 @@ export const tintOf = (topic) => topic?.tint || TINT[topic?.icon] || 7;
 /** one colour for each weekday, Sunday first; the logo's petals use the same ones */
 export const WEEK_TINT = [2, 8, 5, 3, 6, 1, 4];
 export const hue = (topic) => `data-t="${tintOf(topic)}"`;
-export const icon = (n) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${paths[n === 'next' && lang === 'ar' ? 'prev' : n === 'prev' && lang === 'ar' ? 'next' : n]}</svg>`;
+export const icon = (n) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${paths[n === 'next' && lang === 'ar' ? 'prev' : n === 'prev' && lang === 'ar' ? 'next' : n] || LINES[n]?.[0] || ''}</svg>`;
 /** the calendar page of a day, with its number on it */
 export const dayIcon = (day) => `<svg class="ic day-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.500" y="5" width="17" height="15.500" rx="3"/><path d="M3.500 9.500h17M8 3v3.500M16 3v3.500"/><text x="12" y="18" text-anchor="middle">${+day.slice(8)}</text></svg>`;
 export const iconButton = (name, label, attrs, cls = '') => `<button type="button" class="icon ${cls}" aria-label="${esc(label)}" title="${esc(label)}" ${attrs}>${icon(name)}</button>`;
@@ -48,7 +49,7 @@ const SHAPES = {
 SHAPES.sleep = '<path d="M19.500 15.200A8.700 8.700 0 1 1 9.600 3.300a7.200 7.200 0 0 0 9.900 11.900Z"/><path d="M14 3h6.500v1.800L17 8.700h3.500v1.800H14V8.700l3.500-3.900H14Z"/>';
 SHAPES.pill = '<path d="M4.200 12.300a5.300 5.300 0 0 1 0-7.500l.6-.6a5.300 5.300 0 0 1 7.500 0l3.300 3.300-8.100 8.100Zm4.400 4.400 8.100-8.100 3.100 3.100a5.300 5.300 0 0 1 0 7.500l-.6.6a5.300 5.300 0 0 1-7.500 0Z"/>';
 export const ICONS = Object.keys(SHAPES);
-export const badge = (name, p = 100, cls = '') => { const d = SHAPES[name] || SHAPES.star; return `<span class="badge ${cls}" ${tone(p)} style="--fill:${Math.max(0, 100 - (p || 0) * 0.92 - (p > 0 ? 8 : 0))}%" aria-hidden="true"><svg viewBox="0 0 24 24">${d}</svg><svg viewBox="0 0 24 24" class="full">${d}</svg></span>`; };
+export const badge = (name, p = 100, cls = '') => { const own = !SHAPES[name] && LINES[name], d = own ? own[0] : SHAPES[name] || SHAPES.star; if (own) cls += ' drawn'; return `<span class="badge ${cls}" ${tone(p)} style="--fill:${Math.max(0, 100 - (p || 0) * 0.92 - (p > 0 ? 8 : 0))}%" aria-hidden="true"><svg viewBox="0 0 24 24">${d}</svg><svg viewBox="0 0 24 24" class="full">${d}</svg></span>`; };
 /* A day as a flower: a bud while it waits, wider and brighter as its score grows. */
 export const bloom = (p, cls = '') => { const r = p == null ? 0 : 0.45 + (p / 100) * 0.55; return `<svg class="bloom ${cls}" viewBox="-22 -22 44 44" ${tone(p)} aria-hidden="true">${p ? `<g transform="scale(${r.toFixed(2)})">${[0, 60, 120, 180, 240, 300].map((a) => `<ellipse cy="-12" rx="7.200" ry="9" transform="rotate(${a})"/>`).join('')}</g><circle r="${(4 + r * 2.6).toFixed(1)}" class="eye"/>` : '<circle r="6" class="bud"/>'}</svg>`; };
 /* Petals fly out of a finished topic or day. */

@@ -1,8 +1,8 @@
 // The one place the pages read and write through. The preview keeps data in this browser;
 // at launch the same methods are backed by the online database, and no page changes.
-import { coreItems } from './core.js?v=901017e37a';
-import { today } from './dates.js?v=901017e37a';
-import { blank as firstVisit } from './first.js?v=901017e37a';
+import { coreItems } from './core.js?v=86f7301344';
+import { today } from './dates.js?v=86f7301344';
+import { blank as firstVisit } from './first.js?v=86f7301344';
 export const KINDS = ['topics', 'tasks', 'days', 'goals', 'plans', 'weights', 'books', 'expenses', 'meals', 'foods', 'reads', 'cats', 'wishes', 'rewards', 'sizes'];
 export const VERSION = 12;
 /** data saved by an older version gets what came later: the vitamins, and ten cups of water */
