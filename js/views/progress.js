@@ -1,12 +1,14 @@
-import { t, cash, dLong, dMonth, dShort, local, num } from '../i18n.js?v=6682aaafd3';
-import { iso, plus, range, toDate, weekday, weekStart, WEEK } from '../dates.js?v=6682aaafd3';
-import { band, isFinished, mean, scheduleOn } from '../score.js?v=6682aaafd3';
-import { CATEGORIES } from '../core.js?v=6682aaafd3';
-import { badge, esc, icon, hue, iconButton, heatKey, ring, tip, tone } from '../ui.js?v=6682aaafd3';
-import { arcs, bars, bubbles, curve, flower, gauge, lines, outcome, palette, parts, rose, spark, tell, wave } from './charts.js?v=6682aaafd3';
-import { board, bodyScene, levels, library, monthsAhead, payPlan, piggy, rings, shop, totalCards, trail } from '../scenes.js?v=6682aaafd3';
+import { t, cash, dLong, dMonth, dShort, local, num } from '../i18n.js?v=8a1df5a795';
+import { iso, plus, range, toDate, weekday, weekStart, WEEK } from '../dates.js?v=8a1df5a795';
+import { band, isFinished, mean, scheduleOn } from '../score.js?v=8a1df5a795';
+import { CATEGORIES } from '../core.js?v=8a1df5a795';
+import { picture } from './day.js?v=8a1df5a795';
+import { small } from '../world.js?v=8a1df5a795';
+import { badge, esc, icon, hue, iconButton, heatKey, ring, tip, tone } from '../ui.js?v=8a1df5a795';
+import { arcs, bars, bubbles, curve, flower, gauge, lines, outcome, palette, parts, rose, spark, tell, wave } from './charts.js?v=8a1df5a795';
+import { board, bodyScene, levels, library, monthsAhead, payPlan, piggy, rings, shop, totalCards, trail } from '../scenes.js?v=8a1df5a795';
 export { tell };
-export const TABS = ['all', 'deep', 'body', 'money', 'read', 'medals'];
+export const TABS = ['all', 'deep', 'glass', 'body', 'money', 'read', 'medals'];
 const card = (cls, title, body, side = '') => `<section class="card ${cls}"><header><h2>${title}</h2>${side}</header>${body}</section>`;
 const fact = (b, title, value, note = '') => `<section class="fact" data-band="${b}"><h2>${title}</h2><strong><bdi>${value}</bdi></strong><p>${note}</p></section>`;
 const nothing = () => `<p class="muted">${t.nothing}</p>`, hint = (x) => `<span class="muted">${x}</span>`;
@@ -58,9 +60,15 @@ const pages = {
     ${card('w4', t.flower, r.topics.length ? flower(r.topics, r.avg) : nothing())}${card('w4', t.weekdays, rose(wk))}${card('w4', t.most, most.length ? arcs(most.map((x) => ({ name: x.t.title, hue: hueT(x.t, book.topics.find((q) => q.id === x.t.topic)), p: Math.round((x.done / x.on) * 100), right: `${x.done}/${x.on}` }))) : nothing())}
     ${card('w12', t.yearTitle, `<div class="scroll" id="year-scroll" tabindex="0" role="group" aria-label="${t.yearTitle}"><div class="year" id="year">${yearMap(book, picked)}</div></div>${heatKey()}`, `<p class="tell" id="year-tell"><span>${tell(dLong(picked), book.day(picked))}</span><button type="button" class="text" id="open-day" data-do="open-day">${t.openDay}</button></p>`)}`;
   },
-  deep({ book, r, list }) {
+  /* every day's window, a month at a time */
+  glass({ book, life, month }) {
+    const first = life.s.plans.start?.day || Object.keys(life.s.days).sort()[0] || book.now, m = month || book.now.slice(0, 7), [y, mo] = m.split('-').map(Number), n = new Date(y, mo, 0).getDate(), days = Array.from({ length: n }, (_, i) => `${m}-${String(i + 1).padStart(2, '0')}`), scores = days.filter((d) => d <= book.now && d >= first).map((d) => book.day(d)).filter((x) => x != null), full = scores.filter((x) => x >= 100).length, lead = (weekday(days[0]) + 2) % 7;
+    return card('w12 gal', `${t.monthName(mo - 1)} ${y}`, `<ol class="gal-g">${WEEK.map((w) => `<li class="gal-w">${t.wdShort[w]}</li>`).join('')}${'<li></li>'.repeat(lead)}${days.map((d) => { const v = d <= book.now && d >= first ? book.day(d) : null, c = v == null ? null : book.tally(d); return `<li class="${d === book.now ? 'now' : ''}">${c ? `<button type="button" data-do="open" data-day="${d}" aria-label="${dLong(d)}: ${v}%" ${tip(`${dLong(d)}: ${v}%`)}>${small(c.done + c.x + c.open, c.done)}<b>${+d.slice(8)}</b><small dir="ltr">${v}%</small></button>` : `<span><b>${+d.slice(8)}</b></span>`}</li>`; }).join('')}</ol>`, `<div class="gal-n">${iconButton('prev', t.gal.prev, `id="gal-p" data-do="gal" data-by="-1" ${m <= first.slice(0, 7) ? 'disabled' : ''}`)}${iconButton('next', t.gal.next, `id="gal-x" data-do="gal" data-by="1" ${m >= book.now.slice(0, 7) ? 'disabled' : ''}`)}<p class="muted">${scores.length ? t.gal.sum(scores.length, Math.round(mean(scores)), full) : t.gal.none}</p></div>`);
+  },
+  deep({ book, r, list, life }) {
+    const fx = book.effects(life.s.plans.start?.day || '0'), fxCard = card('w12 fx', t.fx.title, fx.list.length ? `<ul class="fx-l">${fx.list.map((e) => `<li class="${e.gap > 0 ? 'up' : 'down'}"><span class="fx-i">${icon(e.task ? picture(e.task) || 'circle-check' : 'briefcase')}</span><div><b dir="auto">${e.task ? esc(e.task.title) : t.fx.long}</b><p>${t.fx.line(e.with, e.without, e.next)}</p><i class="fx-b"><u style="width:${e.with}%"></u></i><i class="fx-b no"><u style="width:${e.without}%"></u></i></div><strong dir="ltr">${e.gap > 0 ? '+' : ''}${e.gap}</strong></li>`).join('')}</ul>` : `<div class="fx-w"><p>${fx.days < 14 ? t.fx.wait(fx.days) : t.fx.none}</p>${fx.days < 14 ? `<i class="fx-b"><u style="width:${Math.round((fx.days / 14) * 100)}%"></u></i>` : ''}</div>`, hint(t.fx.hint));
     const days = range(r.from, book.now).map((d) => book.day(d)).filter((p) => p != null), miss = [...r.tasks].filter((x) => x.missed).sort((a, b) => b.missed - a.missed).slice(0, 7), rep = r.tasks.filter((x) => x.t.type === 'rep'), move = (a, b) => (b == null ? '' : a === b ? t.same : a > b ? t.up(a - b) : t.down(b - a));
-    return `<div class="topics w12">${r.topics.map((x) => `<article ${hue(x.p)} ${tone(x.avg)}><header>${badge(x.p.icon, x.avg)}<div><h3>${esc(x.p.name)}</h3><p>${move(x.avg, x.was)}</p></div><strong dir="ltr">${x.avg ?? 0}%</strong></header>${spark(list.map((b) => mean(b.ds.map((d) => book.topicPct(x.p, d)))), x.was)}</article>`).join('')}</div>
+    return `${fxCard}<div class="topics w12">${r.topics.map((x) => `<article ${hue(x.p)} ${tone(x.avg)}><header>${badge(x.p.icon, x.avg)}<div><h3>${esc(x.p.name)}</h3><p>${move(x.avg, x.was)}</p></div><strong dir="ltr">${x.avg ?? 0}%</strong></header>${spark(list.map((b) => mean(b.ds.map((d) => book.topicPct(x.p, d)))), x.was)}</article>`).join('')}</div>
     ${card('w7', t.strong, r.topics.length ? strengths(r.topics) : nothing(), hint(t.strongHint))}${card('w5', t.miss, miss.length ? bubbles(miss.map((x) => ({ name: x.t.title, hue: hueT(x.t, book.topics.find((q) => q.id === x.t.topic)), v: x.missed, right: x.t.type === 'rep' ? t.of(x.missed, x.on) : t.postponed(x.missed), b: band(100 - (x.missed / x.on) * 100) || 1 }))) : nothing(), hint(t.bubbles))}
     ${card('w5', t.outcome, outcome(list))}${card('w3', t.palette, days.length ? palette([0, 1, 2, 3, 4].map((b) => days.filter((p) => p != null && Math.min(4, Math.max(1, band(p))) === b).length)) : nothing())}${card('w4', t.gains, `<div class="gauges">${r.gains.map((g) => `<div ${hue(g.p)}>${gauge(g.avg, `+${g.gain}`)}<b>${esc(g.p.name)}</b></div>`).join('') || nothing()}</div>`)}
     ${card('w12', t.numbers, rep.length ? `<ul class="task-cards">${rep.map((x) => taskCard(book, x)).join('')}</ul>${heatKey()}` : nothing(), hint(t.cardsHint))}`;
@@ -109,7 +117,7 @@ const pages = {
     ${[...new Set(list.map((m) => m.group))].map((g) => `<section class="card w12 medal-g"><header><h2>${g === 'all' ? t.medalAll : esc(topic(g)?.name || '')}</h2></header><ul class="medals">${list.filter((m) => m.group === g).map(one).join('')}</ul></section>`).join('')}`;
   },
 };
-export function progressView(book, life, { length, tab, picked, room }) {
+export function progressView(book, life, { length, tab, picked, room, month }) {
   const name = { 7: t.nWeek, 30: t.nMonth, 365: t.nYear }[length], r = book.report(length), diff = r.avg != null && r.was != null ? r.avg - r.was : null;
   const find = !r.days ? t.findFirst(r.avg ?? 0) : diff == null ? t.findAlone(r.avg) : diff > 0 ? t.findUp(r.avg, diff, name) : diff < 0 ? t.findDown(r.avg, -diff, name) : t.findSame(r.avg, name);
   const list = buckets(book, length, r.from).map((b) => { const c = b.ds.map((d) => book.tally(d)).reduce((a, x) => ({ done: a.done + x.done, x: a.x + x.x, open: a.open + x.open }), { done: 0, x: 0, open: 0 }); return { ...b, ...c, p: mean(b.ds.map((d) => book.day(d))) }; });
@@ -117,5 +125,5 @@ export function progressView(book, life, { length, tab, picked, room }) {
   const lead = !timed ? `<h1 class="sr">${tab === 'room' ? esc(book.topics.find((x) => x.id === room)?.name) : t.tabs[tab]}</h1>` : `<header class="lead" ${tone(r.avg)}><h1>${find}</h1>${timed ? `<div class="seg" role="group" aria-label="${t.period}">${[[7, t.week], [30, t.month], [365, t.year]].map(([n, l]) => `<button type="button" id="len-${n}" data-do="length" data-n="${n}" aria-pressed="${n === length}">${l}</button>`).join('')}</div>` : ''}<button type="button" class="line small recap-b" id="recap-now" data-do="recap" data-kind="${{ 7: 'week', 30: 'month', 365: 'year' }[length]}" data-day="${book.now}">${t.rc[{ 7: 'week', 30: 'month', 365: 'year' }[length]]}</button></header>`;
   return `${lead}
   <div class="tabs" role="tablist">${TABS.map((k) => `<button type="button" role="tab" id="tab-${k}" data-do="tab" data-tab="${k}" aria-selected="${k === tab}">${t.tabs[k]}</button>`).join('')}${tab === 'room' ? `<button type="button" role="tab" id="tab-room" aria-selected="true">${esc(book.topics.find((x) => x.id === room)?.name)}</button>` : ''}</div>
-  <div class="bento b-${tab}" ${{ body: 'data-t="1"', money: 'data-t="6"', read: 'data-t="3"' }[tab] || (tab === 'room' ? hue(book.topics.find((x) => x.id === room)) : '')}>${pages[tab]({ book, life, r, list, before, diff, name, picked, room })}</div>`;
+  <div class="bento b-${tab}" ${{ body: 'data-t="1"', money: 'data-t="6"', read: 'data-t="3"' }[tab] || (tab === 'room' ? hue(book.topics.find((x) => x.id === room)) : '')}>${pages[tab]({ book, life, r, list, before, diff, name, picked, room, month })}</div>`;
 }

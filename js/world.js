@@ -1,5 +1,5 @@
 // The day as a garden: bare and colourless at first; every finished task plants something, every finished topic builds something.
-import { esc } from './ui.js?v=6682aaafd3';
+import { esc } from './ui.js?v=8a1df5a795';
 
 const leafy = (y, c = '#6fb27a') => `<path d="M30 ${y}c-9 1-13-4-13-11 8 0 13 4 13 11ZM30 ${y - 5}c9 1 13-4 13-11-8 0-13 4-13 11Z" fill="${c}"/>`;
 const stem = (top, y = 52) => `<path d="M30 60V${top}" stroke="#569a65" stroke-width="2.600" stroke-linecap="round" fill="none"/>${leafy(y)}`;
@@ -92,3 +92,5 @@ export function world(p, load, body, cls = '') {
   const W = innerWidth < 560 || cls ? 380 : innerWidth < 1180 ? 740 : 1000;
   return `<div class="world glass-h ${cls} ${p >= 100 ? 'full' : ''}" data-glide="land${cls}" data-g="${g}" style="--g:${g}">${pane(n, W, cls ? 'xMidYMid slice' : 'none')}<div class="in-world">${body}</div></div>`;
 }
+/** a finished day's window, small enough for a month of them to hang side by side */
+export const small = (n, done) => { const list = pieces(n, 380), size = list.length, lit = done >= n && n ? size : Math.min(size - 1, n > 100 ? Math.floor((done / n) * 100) : done); return `<svg class="panes pane-m" viewBox="0 0 380 206" preserveAspectRatio="none" aria-hidden="true">${list.map(([d, c, o], i) => `<path d="${d}" ${o < lit ? `style="fill:${c}" class="lit"` : `class="off-g g${i % 4}"`}/>`).join('')}</svg>`; };

@@ -1,10 +1,10 @@
 // Drawn scenes inside the topics: the library, the body month by month, and the piggy bank.
-import { t, cash, dLong, dMonth, dShort, lang, num } from './i18n.js?v=6682aaafd3';
-import { weekday } from './dates.js?v=6682aaafd3';
-import { band } from './score.js?v=6682aaafd3';
-import { CM, REWARD } from './life.js?v=6682aaafd3';
-import { badge, esc, icon, iconButton, tip, tone } from './ui.js?v=6682aaafd3';
-import { ART } from './world.js?v=6682aaafd3';
+import { t, cash, dLong, dMonth, dShort, lang, num } from './i18n.js?v=8a1df5a795';
+import { weekday } from './dates.js?v=8a1df5a795';
+import { band } from './score.js?v=8a1df5a795';
+import { CM, REWARD } from './life.js?v=8a1df5a795';
+import { badge, esc, icon, iconButton, tip, tone } from './ui.js?v=8a1df5a795';
+import { ART } from './world.js?v=8a1df5a795';
 
 const seedOf = (s) => [...String(s)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 9973, 7);
 const CLOTH = 7; // cloth colours for the covers, set in the stylesheet

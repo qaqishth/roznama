@@ -4,7 +4,7 @@
 //                 its value for a day lives in days[date][taskId]; -1 means X.
 // One-off task:   runs = [{ from, to, end: null|done|x|back }], the spans it sat on "today".
 // Every topic is worth the same share of the day; inside it, the day's tasks share equally.
-import { plus, range, toDate, lastOfMonth, weekday, iso } from './dates.js?v=6682aaafd3';
+import { plus, range, toDate, lastOfMonth, weekday, iso } from './dates.js?v=8a1df5a795';
 
 export const BONUS = 5; // points a day gets for work nobody asked for
 /** the bill date a day belongs to: shown from 3 days before, until the next one comes up */
@@ -97,6 +97,23 @@ export class Book {
   freeWork(day) { return this.tasks.some((t) => this.freeOn(t.topic, day) && this.at(t, day)?.done > 0); }
   bonusOn(day) { return this.tasks.some((t) => { if (!t.saving) return false; const a = this.at(t, day); return !!a && a.done > 0; }); }
   /** still to do that day and worth points */
+  /** habits that go with better or worse days. A habit is compared with the score of the OTHER topics, so it can't prove itself, and bedtime with the day after it.
+      It takes at least five days on each side, five points apart, and a gap well beyond the usual ups and downs */
+  effects(start) {
+    const avg = (a) => a.reduce((n, x) => n + x, 0) / a.length;
+    const last = plus(this.now, -1); let from = plus(last, -179); if (start > from) from = start; const days = from > last ? [] : range(from, last).filter((d) => this.day(d) != null && Object.keys(this.days[d] || {}).length), out = [];
+    const rest = (d, topic) => { const a = this.active(d).filter((p) => p.id !== topic && !this.freeOn(p.id, d) && !this.topicOn(p, d).idle && !(p.later && !this.topicOn(p, d).tasks)); return a.length ? avg(a.map((p) => this.topicOn(p, d).score)) * 100 : null; };
+    const spread = (a, m) => a.reduce((s, x) => s + (x - m) ** 2, 0) / Math.max(1, a.length - 1), known = new Set(days);
+    const weigh = (key, topic, test, next) => {
+      const yes = [], no = []; for (const d of days) { const on = test(d), e = next ? plus(d, 1) : d; if (on == null || !known.has(e)) continue; const v = rest(e, topic); if (v != null) (on ? yes : no).push(v); }
+      if (yes.length < 5 || no.length < 5) return; const a = avg(yes), b = avg(no), se = Math.sqrt(spread(yes, a) / yes.length + spread(no, b) / no.length); if (Math.abs(a - b) < 5 || Math.abs(a - b) < 2.5 * se) return;
+      out.push({ ...key, with: Math.round(a), without: Math.round(b), gap: Math.round(a) - Math.round(b), days: yes.length, others: no.length, next: !!next });
+    };
+    if (days.length < 14) return { days: days.length, list: [] };
+    for (const t of this.tasks) if (t.type === 'rep') weigh({ task: t }, t.topic, (d) => { const a = this.at(t, d); return !a || a.out ? null : t.clock ? (a.at != null ? a.at <= t.clock.full + 60 : a.done >= 1) : a.done >= 1; }, t.clock?.full >= 720);
+    const shift = this.tasks.find((t) => t.flex === 'shift'); if (shift) weigh({ key: 'long' }, shift.topic, (d) => ((this.days[d]?.[shift.id] || 0) > 0 ? this.days[d][shift.id] > (shift.hours || 8) : null));
+    return { days: days.length, list: out.sort((a, b) => Math.abs(b.gap) - Math.abs(a.gap)).slice(0, 6) };
+  }
   /** what nobody answered on a day: not done, not refused, not taken off, nothing written. Work started on is an answer; one-time tasks move on by themselves */
   hanging(day, tonight) {
     return this.tasks.filter((t) => t.type !== 'bill' && this.open(t, day) && !(this.days[day]?.[t.id] > 0) && (t.type !== 'once' || tonight) && !(tonight && t.clock?.full >= 720) && !(t.reach && this.tasks.some((x) => x.limit === 'calories' && this.at(x, day))));

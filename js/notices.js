@@ -1,7 +1,7 @@
 // What the bell shows: things that don't come every day. Worked out from the data each time, so nothing has to be scheduled.
 // No DOM here. A notice leaves by itself once its thing is done; it can also be put away by hand.
-import { plus, range, toDate, weekday, weekStart } from './dates.js?v=6682aaafd3';
-import { billDue, dueOn, lastRun } from './score.js?v=6682aaafd3';
+import { plus, range, toDate, weekday, weekStart } from './dates.js?v=8a1df5a795';
+import { billDue, dueOn, lastRun } from './score.js?v=8a1df5a795';
 /** the last time a reminder came round: a weekday, or a day of the month */
 export function lastTime(r, day) {
   if (r.every === 'week') { let d = day; while (weekday(d) !== r.day) d = plus(d, -1); return d; }

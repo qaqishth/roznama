@@ -1,8 +1,9 @@
 // Calculations behind the built-in topics: calories and weight, salary and spending, books, goals, medals.
 // No DOM here. Health figures are estimates (Mifflin-St Jeor, 7700 kcal per kg), kept inside safe limits.
-import { iso, plus, range, toDate, weekday, weekStart } from './dates.js?v=6682aaafd3';
-import { mean } from './score.js?v=6682aaafd3';
-import { PRAYERS } from './core.js?v=6682aaafd3';
+import { PRAYERS as FIVE, placeOf, prayerTimes } from './prayer.js?v=8a1df5a795';
+import { iso, plus, range, toDate, weekday, weekStart } from './dates.js?v=8a1df5a795';
+import { mean } from './score.js?v=8a1df5a795';
+import { PRAYERS } from './core.js?v=8a1df5a795';
 
 const KCAL_PER_KG = 7700, ACTIVITY = { low: 1.2, mid: 1.375, high: 1.55 };
 /** centimetres lost for each kilo, roughly */
@@ -35,6 +36,8 @@ export class Life {
   plan(kind, day = this.now) { const v = this.s.plans[kind]?.versions || []; return v.filter((x) => x.from <= day).at(-1) || v[0] || null; }
   /** the day expectations are counted from: today, or the first day when that is still ahead */
   get base() { const s = this.s.plans?.start?.day; return s && s > this.now ? s : this.now; }
+  /** that day's prayer times for the saved place; null where no place is known */
+  prayers(day) { const p = this.s.prefs || {}, place = placeOf(p); return place ? this.keep(`pr${day}`, () => prayerTimes(day, place, undefined, p.prayerShift)) : null; }
   value(id, day) { return Math.max(0, this.s.days[day]?.[id] || 0); }
   limit(kind, day) { return kind === 'project' ? this.workOn(day)?.target ?? null : kind === 'books' ? this.readOn(day)?.target ?? null : kind === 'shift' ? this.shiftOn(day)?.target ?? null : kind === 'spare' ? Math.max(0, this.spareOn(day)?.kept || 0) : kind === 'kept' ? Math.max(0, this.shiftOn(day)?.kept || 0) : kind === 'calories' ? this.health(day)?.limit ?? null : kind === 'protein' ? this.health(day)?.protein ?? null : this.money(day)?.limit ?? null; }
 
@@ -248,8 +251,8 @@ export class Life {
    * One line that fits this hour: only what can be done now, in the order it matters. A topic is only called nearly
    * complete when it has several tasks, some are done, and the time of every remaining one has come.
    */
-  coach(book, hour = new Date().getHours()) { // the hour also decides where the line on the glass sits
-    const day = this.now, winter = [9, 10, 11, 0, 1, 2].includes(toDate(day).getMonth()), from = { wake: 4, fajr: 5, dhuhr: 12, asr: 15, maghrib: winter ? 17 : 20, isha: winter ? 18 : 21, bed: 21, spend: 20, calories: 20, protein: 20, extra: 99 }, until = { wake: 10 };
+  coach(book, hour = new Date().getHours() + new Date().getMinutes() / 60) { // the hour also decides where the line on the glass sits
+    const day = this.now, winter = [9, 10, 11, 0, 1, 2].includes(toDate(day).getMonth()), from = { wake: 4, fajr: 5, dhuhr: 12, asr: 15, maghrib: winter ? 17 : 20, isha: winter ? 18 : 21, bed: 21, spend: 20, calories: 20, protein: 20, extra: 99 }, until = { wake: 10 }, today = this.prayers(day); if (today) for (const k of FIVE) if (today[k] != null) from[k] = today[k] / 60;
     const at = (id) => { const x = book.tasks.find((q) => q.id === id), a = x && book.at(x, day); return a ? { x, a, left: !a.x && !a.out && a.done < 1 && a.at == null } : null; }, now = (x) => hour >= (x.at ?? from[x.id] ?? 0) && hour < (x.till ?? until[x.id] ?? 24), rows = book.active(day).map((p) => ({ p, all: book.of(p.id).map((x) => ({ x, a: book.at(x, day) })).filter((q) => q.a && !q.a.out) })), open = rows.flatMap((r) => r.all.filter((q) => !q.a.x && q.a.done < 1 && q.a.at == null).map((q) => ({ ...q, p: r.p }))), done = rows.reduce((n, r) => n + r.all.filter((q) => q.a.done >= 1).length, 0);
     if (!rows.some((r) => r.all.length)) return null; if (!open.length) return { key: 'all' };
     const bills = open.filter((q) => q.a.bill && day >= q.a.bill); if (bills.length) return { key: 'bills', topic: bills[0].p, n: bills.length, sum: bills.reduce((a, q) => a + q.a.amount, 0) };
@@ -257,10 +260,10 @@ export class Life {
     const close = rows.map((r) => ({ p: r.p, left: r.all.filter((q) => !q.a.x && q.a.done < 1 && q.a.at == null), n: r.all.length, ok: r.all.filter((q) => q.a.done >= 1).length })).filter((r) => r.n >= 3 && r.ok >= r.n / 2 && r.left.length && r.left.length <= 2 && r.ok + r.left.length === r.n && r.left.every((q) => now(q.x))).sort((a, b) => a.left.length - b.left.length)[0];
     if (close) return { key: 'close', topic: close.p, names: close.left.map((q) => q.x.title), ok: close.ok, n: close.n };
     if (!done && hour < 12) return { key: 'start', topic: rows[0].p };
-    const water = at('water'), goal = water?.a.plan?.target; if (water?.left && goal) { const due = cupsBy(goal, hour), n = Math.max(0, water.a.value); if (due - n >= 2 && hour < 20) return { key: due - n > 3 ? 'drink' : 'water', topic: book.topics.find((p) => p.id === water.x.topic), n, goal, due, more: Math.min(2, goal - n) }; }
+    const water = at('water'), goal = water?.a.plan?.target; if (water?.left && goal) { const due = cupsBy(goal, Math.floor(hour)), n = Math.max(0, water.a.value); if (due - n >= 2 && hour < 20) return { key: due - n > 3 ? 'drink' : 'water', topic: book.topics.find((p) => p.id === water.x.topic), n, goal, due, more: Math.min(2, goal - n) }; }
     const walk = at('walk'); if (walk?.left && hour >= 15 && walk.a.plan?.target) { const left = walk.a.plan.target - Math.max(0, walk.a.value), min = this.minutes('walk', left); if (min <= 45) return { key: 'walk', topic: book.topics.find((p) => p.id === walk.x.topic), left, min, steps: min !== left }; }
     const pages = at('pages'); if (pages?.left && pages.a.plan?.target && hour >= 17) { const left = pages.a.plan.target - Math.max(0, pages.a.value); return { key: 'pages', topic: book.topics.find((p) => p.id === pages.x.topic), left, min: Math.max(5, Math.round((left * 1.5) / 5) * 5) }; }
-    const soft = open.filter((q) => now(q.x) && !q.a.plan?.auto && !q.a.plan?.limit && !q.a.bill), prayer = { fajr: 7, dhuhr: from.asr, asr: from.maghrib, maghrib: from.isha, isha: 24 }, fits = soft.filter((q) => prayer[q.x.id] == null || hour < prayer[q.x.id]), next = fits.find((q) => prayer[q.x.id]) || fits.find((q) => q.a.done > 0) || fits[0]; if (next) return { key: !done ? 'start' : prayer[next.x.id] ? 'pray' : 'next', topic: next.p, name: next.x.title };
+    const soft = open.filter((q) => now(q.x) && !q.a.plan?.auto && !q.a.plan?.limit && !q.a.bill), prayer = { fajr: today?.sunrise ? today.sunrise / 60 : 7, dhuhr: from.asr, asr: from.maghrib, maghrib: from.isha, isha: 24 }, fits = soft.filter((q) => prayer[q.x.id] == null || hour < prayer[q.x.id]), next = fits.find((q) => prayer[q.x.id]) || fits.find((q) => q.a.done > 0) || fits[0]; if (next) return { key: !done ? 'start' : prayer[next.x.id] ? 'pray' : 'next', topic: next.p, name: next.x.title };
     return { key: 'rest', done };
   }
   /** what keeping the plan brings by the end of the month, or of the next one when this one is nearly over */

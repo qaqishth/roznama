@@ -1,15 +1,16 @@
 // The three dialogs: task, topic, and adding a whole list from text.
-import { finds, guess, LINES, LINE_GROUPS } from './icons.js?v=6682aaafd3';
-import { clockText, dec, t, cash, dLong, dMonth, dShort, local, num } from './i18n.js?v=6682aaafd3';
-import { plus, range, toDate, weekday } from './dates.js?v=6682aaafd3';
-import { $, badge, bloom, esc, WEEK_TINT, icon, ICONS, iconButton, heatKey, ring, tip, toast, tintOf, TINTS, tone, hue } from './ui.js?v=6682aaafd3';
-import { sample, world } from './world.js?v=6682aaafd3';
-import { CATEGORIES } from './core.js?v=6682aaafd3';
-import { NUTRIENTS, CM, healthPlan, LOWEST, lowestWeight } from './life.js?v=6682aaafd3';
-import { newId } from './store.js?v=6682aaafd3';
-import { band, isFinished, isLive, lastRun, planToday, reschedule, scheduleOn, sendBack } from './score.js?v=6682aaafd3';
-import { norm, parseBulk } from './bulk.js?v=6682aaafd3';
-import { describe } from './views/topics.js?v=6682aaafd3';
+import { finds, guess, LINES, LINE_GROUPS } from './icons.js?v=8a1df5a795';
+import { clockText, dec, t, cash, dLong, dMonth, dShort, local, num } from './i18n.js?v=8a1df5a795';
+import { plus, range, toDate, weekday } from './dates.js?v=8a1df5a795';
+import { $, badge, bloom, esc, WEEK_TINT, icon, ICONS, iconButton, heatKey, ring, tip, toast, tintOf, TINTS, tone, hue } from './ui.js?v=8a1df5a795';
+import { sample, world } from './world.js?v=8a1df5a795';
+import { CATEGORIES } from './core.js?v=8a1df5a795';
+import { NUTRIENTS, CM, healthPlan, LOWEST, lowestWeight } from './life.js?v=8a1df5a795';
+import { newId } from './store.js?v=8a1df5a795';
+import { band, isFinished, isLive, lastRun, planToday, reschedule, scheduleOn, sendBack } from './score.js?v=8a1df5a795';
+import { elapsed, stretch } from './timer.js?v=8a1df5a795';
+import { norm, parseBulk } from './bulk.js?v=8a1df5a795';
+import { describe } from './views/topics.js?v=8a1df5a795';
 
 let opener;
 export function openDialog(html, label) {
@@ -297,6 +298,26 @@ export function clockForm(app, task, save) {
   $('form').oninput = show; show(); $('form').querySelectorAll('[data-m]').forEach((b) => { b.onclick = () => { $('ck').value = text(+b.dataset.m); show(); }; });
   $('form').onsubmit = (e) => { e.preventDefault(); const n = read(); if (n == null) return fail('ck', t.clockNeed); closeDialog(); save(task, day, n); };
   if ($('wipe')) $('wipe').onclick = () => { closeDialog(); save(task, day, 0); };
+}
+/* ---- the timer: a start that can be in the past, and an end that can be left open ---- */
+export const spell = (ms) => { const m = Math.round(ms / 6e4); return t.tm.hours(Math.floor(m / 60), m % 60); };
+export function timerForm(app, task, act, warn) {
+  const day = app.day, now = Date.now(), live = day === app.now, run = live ? app.store.plans.timers?.runs?.[task.id] : null, hm = (ms) => { const d = new Date(ms); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; }, log = app.store.days[day]?.[`log:${task.id}`] || [], over = !live || !!warn;
+  const at = (ms) => { const d = new Date(ms); return clockText(d.getHours() * 60 + d.getMinutes()); };
+  openDialog(`<form id="form" class="tm" novalidate><h2>${esc(task.title)}</h2>${warn ? `<p class="says">${t.tm.long}</p>` : ''}<div class="field"><label for="tm-a">${t.tm.begin}</label><input id="tm-a" type="time" value="${run ? hm(run.start) : live ? hm(now) : ''}" data-first></div>
+    ${live && !run ? `<div class="chips quick">${[0, 15, 30, 60].map((n) => `<button type="button" class="line" data-ago="${n}">${n ? t.tm.ago[n] : t.tm.now}</button>`).join('')}</div>` : ''}
+    ${live ? `<div class="seg tm-s" role="group"><button type="button" id="tm-on" aria-pressed="${!over}">${t.tm.going}</button><button type="button" id="tm-off" aria-pressed="${over}">${t.tm.over}</button></div>` : ''}
+    <div class="field" id="tm-e" ${over ? '' : 'hidden'}><label for="tm-b">${t.tm.end}</label><input id="tm-b" type="time" value="${live && !warn ? hm(now) : ''}"></div>
+    <p class="says" id="says" aria-live="polite"></p><p class="error" id="form-error" role="alert"></p>
+    <div class="actions"><button class="main" id="tm-ok"></button>${run ? `<button type="button" class="danger" id="tm-drop">${t.tm.cancel}</button>` : ''}<button type="button" class="line" data-do="close">${t.close}</button></div>
+    ${log.length ? `<h3>${t.tm.list}</h3><ul class="notes own-n">${log.map(([a, b], i) => `<li><div><b>${at(a)} – ${at(b)}</b><small>${spell(b - a)}</small></div>${iconButton('remove', `${t.remove}: ${spell(b - a)}`, `data-log="${i}"`)}</li>`).join('')}</ul>` : ''}</form>`, `${t.tm.title}: ${task.title}`);
+  let done = over; const read = () => stretch(day, $('tm-a').value, done ? $('tm-b').value : '', Date.now(), app.now);
+  const show = () => { $('tm-e').hidden = !done; if (live) { $('tm-on').setAttribute('aria-pressed', !done); $('tm-off').setAttribute('aria-pressed', done); } $('tm-ok').textContent = done ? t.tm.add : run ? t.tm.save : t.tm.go; const r = read(); $('says').innerHTML = r.error || (done && !r.end) ? '' : done ? t.tm.counts(spell(r.end - r.start)) : t.tm.runs(elapsed(Date.now() - r.start)); };
+  $('form').oninput = show; show(); if (live) { $('tm-on').onclick = () => { done = false; show(); }; $('tm-off').onclick = () => { done = true; show(); }; }
+  $('form').querySelectorAll('[data-ago]').forEach((b) => { b.onclick = () => { $('tm-a').value = hm(Date.now() - b.dataset.ago * 6e4); show(); }; });
+  $('form').onsubmit = (e) => { e.preventDefault(); const r = read(); if (r.error || (done && !r.end)) return fail(r.error === 'start' ? 'tm-a' : 'tm-b', r.error === 'future' ? t.tm.future : t.tm.need); closeDialog(); if (done) act('add', task, r); else act('run', task, $('tm-a').value === hm(run ? run.start : now) ? { ...r, start: run ? run.start : now } : r); };
+  if ($('tm-drop')) $('tm-drop').onclick = () => { closeDialog(); act('drop', task); };
+  $('form').querySelectorAll('[data-log]').forEach((b) => { b.onclick = () => { act('undo', task, { day, i: +b.dataset.log }); timerForm(app, app.task(task.id), act); }; });
 }
 /* ---- steps from the iPhone, through its own Shortcuts app ---- */
 export function stepsForm(store) {

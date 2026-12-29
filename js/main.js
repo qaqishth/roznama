@@ -1,18 +1,19 @@
-import { dec, t, cash, lang, local, setLang, dLong } from './i18n.js?v=6682aaafd3';
-import { plus, today } from './dates.js?v=6682aaafd3';
-import { Book, band, endRun, isFinished, lastRun, planToday, sendBack } from './score.js?v=6682aaafd3';
-import { finish, store } from './setup.js?v=6682aaafd3';
-import { actions as guideActions, add as guideAdd, guideView, setOff, tour } from './guide.js?v=6682aaafd3';
-import { DAYMAX, Life } from './life.js?v=6682aaafd3';
-import { EVENING, notices } from './notices.js?v=6682aaafd3';
-import { $, burst, dayIcon, esc, floatUp, glide, icon, logo, roll, toast, tone } from './ui.js?v=6682aaafd3';
-import { endForm, clockForm, bump, stepsForm, bellForm, lineForm, projItemForm, moneyFlatForm, payForm, sizesForm, wishForm, billForm, bookForm, bulkForm, mealsForm, recapForm, closeDialog, detailsForm, goalForm, logForm, openDialog, planForm, restoreFocus, taskForm, topicForm, weighForm, yearForm } from './forms.js?v=6682aaafd3';
-import { newId } from './store.js?v=6682aaafd3';
-import { enableDrag } from './drag.js?v=6682aaafd3';
-import { dayView, tick } from './views/day.js?v=6682aaafd3';
-import { topicsView } from './views/topics.js?v=6682aaafd3';
-import { progressView, tell } from './views/progress.js?v=6682aaafd3';
-import { gateView, profileView, tools } from './views/other.js?v=6682aaafd3';
+import { dec, t, cash, lang, local, setLang, dLong } from './i18n.js?v=8a1df5a795';
+import { plus, today } from './dates.js?v=8a1df5a795';
+import { Book, band, endRun, isFinished, lastRun, planToday, sendBack } from './score.js?v=8a1df5a795';
+import { finish, store } from './setup.js?v=8a1df5a795';
+import { actions as guideActions, add as guideAdd, guideView, setOff, tour } from './guide.js?v=8a1df5a795';
+import { DAYMAX, Life } from './life.js?v=8a1df5a795';
+import { EVENING, notices } from './notices.js?v=8a1df5a795';
+import { $, burst, dayIcon, esc, floatUp, glide, icon, logo, roll, toast, tone } from './ui.js?v=8a1df5a795';
+import { spell, timerForm, endForm, clockForm, bump, stepsForm, bellForm, lineForm, projItemForm, moneyFlatForm, payForm, sizesForm, wishForm, billForm, bookForm, bulkForm, mealsForm, recapForm, closeDialog, detailsForm, goalForm, logForm, openDialog, planForm, restoreFocus, taskForm, topicForm, weighForm, yearForm } from './forms.js?v=8a1df5a795';
+import { newId } from './store.js?v=8a1df5a795';
+import { adds, perUnit } from './timer.js?v=8a1df5a795';
+import { enableDrag } from './drag.js?v=8a1df5a795';
+import { dayView, tick } from './views/day.js?v=8a1df5a795';
+import { topicsView } from './views/topics.js?v=8a1df5a795';
+import { progressView, tell } from './views/progress.js?v=8a1df5a795';
+import { gateView, profileView, tools } from './views/other.js?v=8a1df5a795';
 
 const GATES = ['signin', 'signup', 'forgot', 'sent', 'full', 'confirm'], PAGES = ['today', 'topics', 'progress', 'profile'];
 const app = {
@@ -115,6 +116,16 @@ function setState(x, next) {
 /* pages also move the book being read */
 function mark(id, v) { if (id === 'pages') { const moved = app.life.allot(app.day, Math.max(0, v || 0)); if (moved.length) store.putAll('reads', moved); } store.mark(app.day, id, v); }
 const setCount = (id, v) => { const work = app.task(id)?.flex === 'shift'; if (work && v > DAYMAX) { toast(t.dayMax(DAYMAX)); draw(); } mark(id, Math.max(0, (work ? Math.min(DAYMAX, Math.round(v * 4) / 4) : Math.round(v)) || 0)); };
+/* the timer: its start is kept with the plans, so it runs on every device; each finished stretch is written on the day it began */
+function timing(what, x, r) {
+  const runs = { ...store.plans.timers?.runs }, keep = () => store.put('plans', { ...store.plans.timers, id: 'timers', runs }), was = (day) => Math.max(0, store.days[day]?.[x.id] || 0), key = `log:${x.id}`, work = x.flex === 'shift';
+  const put = (day, v) => { const fine = Math.max(0, Math.round((work ? Math.min(DAYMAX, v) : v) * 100) / 100); if (day === app.day) mark(x.id, fine); else store.mark(day, x.id, fine); };
+  if (what === 'run') { runs[x.id] = { day: r.day, start: r.start }; return keep(); } if (what === 'drop') { delete runs[x.id]; return keep(); }
+  if (what === 'undo') { const log = store.days[r.day]?.[key] || [], one = log[r.i]; if (!one) return; store.mark(r.day, key, log.filter((_, i) => i !== r.i)); return put(r.day, was(r.day) - adds(one[1] - one[0], perUnit(x))); }
+  if (runs[x.id]) { delete runs[x.id]; keep(); } const v = adds(r.end - r.start, perUnit(x)); if (!v) return toast(t.tm.short);
+  if (work && was(r.day) + v > DAYMAX) toast(t.dayMax(DAYMAX)); else toast(r.day === app.now ? t.tm.added(spell(r.end - r.start)) : t.tm.addedOn(spell(r.end - r.start), r.day === plus(app.now, -1) ? t.tm.yesterday : dLong(r.day)));
+  app.touch(x.id); store.mark(r.day, key, [...(store.days[r.day]?.[key] || []), [r.start, r.end]]); put(r.day, was(r.day) + v);
+}
 /* going to bed and getting up: pressed near the hour it writes the time of the press; any other time it asks */
 function setClock(x, day, at) { app.touch(x.id); store.mark(day, x.id, at); }
 function clockNow(x) {
@@ -177,7 +188,10 @@ const actions = {
   /* the week was finished in more or less time than planned: the place jumps to the next one */
   'week-done': () => { const p = app.life.project(), road = app.life.roadmap(), day = app.now < p.from ? p.from : app.now, w = road.find((x) => x.pct < 100); if (!w) return; const have = app.life.worked(plus(app.now, 1)), next = { ...p, skip: (p.skip || 0) + w.stop - have }; store.put('plans', next); burst(document.querySelector('.bento .card')); toast(t.weekDoneToast, () => store.put('plans', p)); },
   bulk: () => bulkForm(app), close: closeDialog, span: (e) => { app.span = e.dataset.span; draw(); }, length: (e) => { app.length = +e.dataset.n; draw(); }, 'open-day': () => { app.page = 'today'; app.day = app.picked; draw(); scrollTo(0, 0); },
-  column: (e) => showColumn(e), open: (e) => { app.day = e.dataset.day; app.preview = null; draw(); scrollTo(0, 0); }, jump: (e, ev) => { ev.preventDefault(); $(`panel-${e.dataset.id}`)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' }); }, download, 'set-look': (e) => store.setPref('look', e.dataset.lookTo), cup: (e, ev) => { const x = app.task(e.dataset.id), a = app.book.at(x, app.day), r = e.getBoundingClientRect(); touched = { id: x.id, x: 50, y: 50 }; navigator.vibrate?.(12); floatUp(r.left + r.width / 2, r.top + 14, '+1'); setCount(x.id, Math.max(0, a.value) + 1); }, 'set-lang': (e) => store.setPref('lang', e.dataset.lang), 'sign-out': async () => { app.gate = 'signin'; await store.signOut(); }, retry: () => store.retry(), backup: () => { app.saveFile(`roznama-${app.now}.json`, JSON.stringify(store.backup()), 'application/json'); }, restore: () => $('restore-file').click(), 'restore-yes': () => { const d = app.restoring; app.restoring = null; closeDialog(); toast(store.restore(d) ? t.restored : t.restoreBad); },
+  timer: (e) => timerForm(app, app.task(e.dataset.id), timing), 'timer-stop': (e) => { const x = app.task(e.dataset.id), r = store.plans.timers?.runs?.[x.id]; if (!r) return; const end = Date.now(); if (end - r.start > 432e5) return timerForm(app, x, timing, true); timing('add', x, { ...r, end }); },
+  gal: (e) => { const [y, m] = (app.month || app.now.slice(0, 7)).split('-').map(Number), d = new Date(y, m - 1 + +e.dataset.by, 1); app.month = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; draw(); },
+  'pray-place': () => { const no = () => toast(t.prayPlaceNo); if (!navigator.geolocation) return no(); navigator.geolocation.getCurrentPosition((p) => { store.setPref('place', { lat: Math.round(p.coords.latitude * 100) / 100, lng: Math.round(p.coords.longitude * 100) / 100 }); toast(t.prayPlaceOk); }, no, { timeout: 15000, maximumAge: 864e5 }); }, // to about a kilometre, all a prayer time needs
+  column: (e) => showColumn(e), open: (e) => { app.page = 'today'; app.day = e.dataset.day; app.preview = null; draw(); scrollTo(0, 0); }, jump: (e, ev) => { ev.preventDefault(); $(`panel-${e.dataset.id}`)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' }); }, download, 'set-look': (e) => store.setPref('look', e.dataset.lookTo), cup: (e, ev) => { const x = app.task(e.dataset.id), a = app.book.at(x, app.day), r = e.getBoundingClientRect(); touched = { id: x.id, x: 50, y: 50 }; navigator.vibrate?.(12); floatUp(r.left + r.width / 2, r.top + 14, '+1'); setCount(x.id, Math.max(0, a.value) + 1); }, 'set-lang': (e) => store.setPref('lang', e.dataset.lang), 'sign-out': async () => { app.gate = 'signin'; await store.signOut(); }, retry: () => store.retry(), backup: () => { app.saveFile(`roznama-${app.now}.json`, JSON.stringify(store.backup()), 'application/json'); }, restore: () => $('restore-file').click(), 'restore-yes': () => { const d = app.restoring; app.restoring = null; closeDialog(); toast(store.restore(d) ? t.restored : t.restoreBad); },
   'steps-go': () => stepsForm(store), copy: async (e) => { const i = $(e.dataset.for); try { await navigator.clipboard.writeText(i.value); } catch { i.select(); document.execCommand('copy'); } e.textContent = t.copied; setTimeout(() => { e.textContent = t.copy; }, 1800); },
   bump: (e) => bump(e.dataset.for, +e.dataset.by),
   'ask-delete': () => openDialog(`<h2>${t.deleteAsk}</h2><p>${t.deleteText}</p><div class="actions"><button type="button" class="danger solid" data-do="delete-account">${t.deleteYes}</button><button type="button" class="line" data-do="close" data-first>${t.cancel}</button></div>`, t.deleteAsk),
