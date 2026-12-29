@@ -1,8 +1,8 @@
 // Calculations behind the built-in topics: calories and weight, salary and spending, books, goals, medals.
 // No DOM here. Health figures are estimates (Mifflin-St Jeor, 7700 kcal per kg), kept inside safe limits.
-import { iso, plus, range, toDate, weekday, weekStart } from './dates.js?v=203b10b455';
-import { mean } from './score.js?v=203b10b455';
-import { PRAYERS } from './core.js?v=203b10b455';
+import { iso, plus, range, toDate, weekday, weekStart } from './dates.js?v=496238f9bd';
+import { mean } from './score.js?v=496238f9bd';
+import { PRAYERS } from './core.js?v=496238f9bd';
 
 const KCAL_PER_KG = 7700, ACTIVITY = { low: 1.2, mid: 1.375, high: 1.55 };
 /** centimetres lost for each kilo, roughly */
@@ -244,11 +244,11 @@ export class Life {
    */
   coach(book, hour = new Date().getHours()) {
     const day = this.now, winter = [9, 10, 11, 0, 1, 2].includes(toDate(day).getMonth()), from = { wake: 4, fajr: 5, dhuhr: 12, asr: 15, maghrib: winter ? 17 : 20, isha: winter ? 18 : 21, bed: 21, spend: 20, calories: 20, protein: 20, extra: 99 }, until = { wake: 10 };
-    const at = (id) => { const x = book.tasks.find((q) => q.id === id), a = x && book.at(x, day); return a ? { x, a, left: !a.x && !a.out && a.done < 1 } : null; }, now = (x) => hour >= (x.at ?? from[x.id] ?? 0) && hour < (x.till ?? until[x.id] ?? 24), rows = book.active(day).map((p) => ({ p, all: book.of(p.id).map((x) => ({ x, a: book.at(x, day) })).filter((q) => q.a && !q.a.out) })), open = rows.flatMap((r) => r.all.filter((q) => !q.a.x && q.a.done < 1).map((q) => ({ ...q, p: r.p }))), done = rows.reduce((n, r) => n + r.all.filter((q) => q.a.done >= 1).length, 0);
+    const at = (id) => { const x = book.tasks.find((q) => q.id === id), a = x && book.at(x, day); return a ? { x, a, left: !a.x && !a.out && a.done < 1 && a.at == null } : null; }, now = (x) => hour >= (x.at ?? from[x.id] ?? 0) && hour < (x.till ?? until[x.id] ?? 24), rows = book.active(day).map((p) => ({ p, all: book.of(p.id).map((x) => ({ x, a: book.at(x, day) })).filter((q) => q.a && !q.a.out) })), open = rows.flatMap((r) => r.all.filter((q) => !q.a.x && q.a.done < 1 && q.a.at == null).map((q) => ({ ...q, p: r.p }))), done = rows.reduce((n, r) => n + r.all.filter((q) => q.a.done >= 1).length, 0);
     if (!rows.some((r) => r.all.length)) return null; if (!open.length) return { key: 'all' };
     const bills = open.filter((q) => q.a.bill && day >= q.a.bill); if (bills.length) return { key: 'bills', topic: bills[0].p, n: bills.length, sum: bills.reduce((a, q) => a + q.a.amount, 0) };
     const bed = at('bed'); if (bed?.left && hour >= from.bed) return { key: 'bed', topic: book.topics.find((p) => p.id === bed.x.topic) };
-    const close = rows.map((r) => ({ p: r.p, left: r.all.filter((q) => !q.a.x && q.a.done < 1), n: r.all.length, ok: r.all.filter((q) => q.a.done >= 1).length })).filter((r) => r.n >= 3 && r.ok >= r.n / 2 && r.left.length && r.left.length <= 2 && r.ok + r.left.length === r.n && r.left.every((q) => now(q.x))).sort((a, b) => a.left.length - b.left.length)[0];
+    const close = rows.map((r) => ({ p: r.p, left: r.all.filter((q) => !q.a.x && q.a.done < 1 && q.a.at == null), n: r.all.length, ok: r.all.filter((q) => q.a.done >= 1).length })).filter((r) => r.n >= 3 && r.ok >= r.n / 2 && r.left.length && r.left.length <= 2 && r.ok + r.left.length === r.n && r.left.every((q) => now(q.x))).sort((a, b) => a.left.length - b.left.length)[0];
     if (close) return { key: 'close', topic: close.p, names: close.left.map((q) => q.x.title), ok: close.ok, n: close.n };
     if (!done && hour < 12) return { key: 'start', topic: rows[0].p };
     const water = at('water'), goal = water?.a.plan?.target; if (water?.left && goal) { const due = Math.round((goal * Math.min(1, Math.max(0, hour - 8) / 12))), n = Math.max(0, water.a.value); if (due - n >= 2 && hour < 20) return { key: due - n > 3 ? 'drink' : 'water', topic: book.topics.find((p) => p.id === water.x.topic), n, goal, more: Math.min(2, goal - n) }; }

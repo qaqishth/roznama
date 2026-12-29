@@ -1,18 +1,18 @@
-import { dec, t, cash, lang, local, setLang, dLong } from './i18n.js?v=203b10b455';
-import { plus, today } from './dates.js?v=203b10b455';
-import { Book, band, endRun, isFinished, lastRun, planToday, sendBack } from './score.js?v=203b10b455';
-import { finish, store } from './setup.js?v=203b10b455';
-import { actions as guideActions, add as guideAdd, guideView, setOff, tour } from './guide.js?v=203b10b455';
-import { DAYMAX, Life } from './life.js?v=203b10b455';
-import { notices } from './notices.js?v=203b10b455';
-import { $, burst, dayIcon, esc, floatUp, glide, icon, logo, roll, toast, tone } from './ui.js?v=203b10b455';
-import { bump, stepsForm, bellForm, lineForm, projItemForm, moneyFlatForm, payForm, sizesForm, wishForm, billForm, bookForm, bulkForm, mealsForm, recapForm, closeDialog, detailsForm, goalForm, logForm, openDialog, planForm, restoreFocus, taskForm, topicForm, weighForm, yearForm } from './forms.js?v=203b10b455';
-import { newId } from './store.js?v=203b10b455';
-import { enableDrag } from './drag.js?v=203b10b455';
-import { dayView, tick } from './views/day.js?v=203b10b455';
-import { topicsView } from './views/topics.js?v=203b10b455';
-import { progressView, tell } from './views/progress.js?v=203b10b455';
-import { gateView, profileView, tools } from './views/other.js?v=203b10b455';
+import { dec, t, cash, lang, local, setLang, dLong } from './i18n.js?v=496238f9bd';
+import { plus, today } from './dates.js?v=496238f9bd';
+import { Book, band, endRun, isFinished, lastRun, planToday, sendBack } from './score.js?v=496238f9bd';
+import { finish, store } from './setup.js?v=496238f9bd';
+import { actions as guideActions, add as guideAdd, guideView, setOff, tour } from './guide.js?v=496238f9bd';
+import { DAYMAX, Life } from './life.js?v=496238f9bd';
+import { notices } from './notices.js?v=496238f9bd';
+import { $, burst, dayIcon, esc, floatUp, glide, icon, logo, roll, toast, tone } from './ui.js?v=496238f9bd';
+import { clockForm, bump, stepsForm, bellForm, lineForm, projItemForm, moneyFlatForm, payForm, sizesForm, wishForm, billForm, bookForm, bulkForm, mealsForm, recapForm, closeDialog, detailsForm, goalForm, logForm, openDialog, planForm, restoreFocus, taskForm, topicForm, weighForm, yearForm } from './forms.js?v=496238f9bd';
+import { newId } from './store.js?v=496238f9bd';
+import { enableDrag } from './drag.js?v=496238f9bd';
+import { dayView, tick } from './views/day.js?v=496238f9bd';
+import { topicsView } from './views/topics.js?v=496238f9bd';
+import { progressView, tell } from './views/progress.js?v=496238f9bd';
+import { gateView, profileView, tools } from './views/other.js?v=496238f9bd';
 
 const GATES = ['signin', 'signup', 'forgot', 'sent', 'full', 'confirm'], PAGES = ['today', 'topics', 'progress', 'profile'];
 const app = {
@@ -115,6 +115,13 @@ function setState(x, next) {
 /* pages also move the book being read */
 function mark(id, v) { if (id === 'pages') { const moved = app.life.allot(app.day, Math.max(0, v || 0)); if (moved.length) store.putAll('reads', moved); } store.mark(app.day, id, v); }
 const setCount = (id, v) => { const work = app.task(id)?.flex === 'shift'; if (work && v > DAYMAX) { toast(t.dayMax(DAYMAX)); draw(); } mark(id, Math.max(0, (work ? Math.min(DAYMAX, Math.round(v * 4) / 4) : Math.round(v)) || 0)); };
+/* going to bed and getting up: pressed near the hour it writes the time of the press; any other time it asks */
+function setClock(x, day, at) { app.touch(x.id); store.mark(day, x.id, at); }
+function clockNow(x) {
+  const d = new Date(), m = d.getHours() * 60 + d.getMinutes(), night = x.clock.full >= 720; if (app.day !== app.now) return false;
+  if (night && m < 300) { const y = plus(app.now, -1), a = app.book.at(x, y); if (!a || a.x || a.at != null || a.done >= 1) return false; setClock(x, y, m + 1440); toast(t.lastNight); return true; } // after midnight it is still last night
+  if (night ? m < 1200 : m < 180 || m > x.clock.zero + 60) return false; setClock(x, app.day, m); return true;
+}
 /* spending from the card itself: the amounts underneath follow the new total */
 function setSpend(v, typed) { const day = app.day, total = Math.max(0, Math.round((v || 0) * 1000) / 1000), { put, gone } = app.life.respend(day, total, `q-${day}`); put.forEach((e) => store.put('expenses', e)); gone.forEach((id) => store.drop('expenses', id)); app.touch('spend'); store.mark(day, 'spend', total || (typed ? 0 : null)); }
 const ROOMS = { read: 'read', food: 'body', sport: 'body', money: 'money' };
@@ -130,6 +137,7 @@ const actions = {
   go: (e) => app.go(e.dataset.to), day: (e) => { const d = plus(app.day, +e.dataset.by); if (d <= app.now) app.day = d; app.preview = null; draw(); },
   tap: (e, ev) => {
     const x = app.task(e.dataset.id), a = app.book.at(x, app.day), next = a.x || a.done >= 1 ? 'open' : 'done', r = e.getBoundingClientRect(), key = !ev.clientX && !ev.clientY;
+    if (x.clock && !a.x) return a.at == null && a.done < 1 && clockNow(x) ? undefined : clockForm(app, x, setClock);
     if ((x.limit || x.reach) && !a.x && entry(x)) return;
     if (next === 'done') { touched = { id: x.id, x: key ? 50 : ((ev.clientX - r.left) / r.width) * 100, y: key ? 50 : ((ev.clientY - r.top) / r.height) * 100 }; navigator.vibrate?.(12); }
     setState(x, next);

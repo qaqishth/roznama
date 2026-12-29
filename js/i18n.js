@@ -1,4 +1,4 @@
-import { more } from './words.js?v=203b10b455';
+import { more } from './words.js?v=496238f9bd';
 const ar = {
   app: 'روزنامة', appA: 'روز', appB: 'نامة', today: 'اليوم', topics: 'المواضيع', progress: 'تقدمي', settings: 'الإعدادات', sections: 'الأقسام',
   prevDay: 'اليوم السابق', nextDay: 'اليوم التالي', backToday: 'رجوع لليوم', dayScore: 'سكور اليوم',
@@ -71,6 +71,8 @@ export const local = (v) => (v && typeof v === 'object' ? v[lang] ?? v.ar : v);
 export const num = (n, d = 0) => Number(n || 0).toLocaleString('en', { maximumFractionDigits: d });
 /** a number as people write it: Arabic digits, a dot, a comma or an Arabic decimal mark */
 export const dec = (v, money) => { const s = String(v ?? '').trim().replace(/[٠-٩]/g, (c) => c.charCodeAt(0) - 0x660).replace(/[٬\s]/g, '').replace(/٫/g, '.'), n = +(!money && /^\d{1,3}(,\d{3})+$/.test(s) ? s.replace(/,/g, '') : s.replace(',', '.')); return Number.isFinite(n) ? n : 0; };
+/** minutes since midnight as an hour people read */
+export const clockText = (m) => { const h = Math.floor(m / 60) % 24; return `<bdi><bdi dir="ltr">${h % 12 || 12}:${String(Math.round(m) % 60).padStart(2, '0')}</bdi> ${h < 12 ? t.am : t.pm}</bdi>`; };
 export const cash = (n) => `${num(n, 2)} ${t.currency}`;
 export let lang = 'ar'; export let t = ar;
 export function setLang(l) { lang = all[l] ? l : 'ar'; t = all[lang]; document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr'; document.title = t.app; }

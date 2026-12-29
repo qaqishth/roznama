@@ -1,14 +1,14 @@
 // The three dialogs: task, topic, and adding a whole list from text.
-import { dec, t, cash, dLong, dMonth, dShort, local, num } from './i18n.js?v=203b10b455';
-import { plus, range, toDate, weekday } from './dates.js?v=203b10b455';
-import { $, badge, bloom, esc, WEEK_TINT, icon, ICONS, iconButton, heatKey, ring, tip, toast, tintOf, TINTS, tone, hue } from './ui.js?v=203b10b455';
-import { sample, world } from './world.js?v=203b10b455';
-import { CATEGORIES } from './core.js?v=203b10b455';
-import { CM, healthPlan, LOWEST, lowestWeight } from './life.js?v=203b10b455';
-import { newId } from './store.js?v=203b10b455';
-import { band, isFinished, isLive, lastRun, planToday, reschedule, scheduleOn, sendBack } from './score.js?v=203b10b455';
-import { norm, parseBulk } from './bulk.js?v=203b10b455';
-import { describe } from './views/topics.js?v=203b10b455';
+import { clockText, dec, t, cash, dLong, dMonth, dShort, local, num } from './i18n.js?v=496238f9bd';
+import { plus, range, toDate, weekday } from './dates.js?v=496238f9bd';
+import { $, badge, bloom, esc, WEEK_TINT, icon, ICONS, iconButton, heatKey, ring, tip, toast, tintOf, TINTS, tone, hue } from './ui.js?v=496238f9bd';
+import { sample, world } from './world.js?v=496238f9bd';
+import { CATEGORIES } from './core.js?v=496238f9bd';
+import { CM, healthPlan, LOWEST, lowestWeight } from './life.js?v=496238f9bd';
+import { newId } from './store.js?v=496238f9bd';
+import { band, isFinished, isLive, lastRun, planToday, reschedule, scheduleOn, sendBack } from './score.js?v=496238f9bd';
+import { norm, parseBulk } from './bulk.js?v=496238f9bd';
+import { describe } from './views/topics.js?v=496238f9bd';
 
 let opener;
 export function openDialog(html, label) {
@@ -261,6 +261,15 @@ export function recapForm(app, queue, then = () => {}) {
   $('dialog').scrollTop = 0;
   $('rc-go').onclick = () => { then([kind, day]); if (rest.length) recapForm(app, rest, then); else closeDialog(); };
   $('dialog').addEventListener('close', () => then([kind, day]), { once: true });
+}
+/* ---- the time someone went to bed or got up ---- */
+export function clockForm(app, task, save) {
+  const { full, zero } = task.clock, day = app.day, a = app.book.at(task, day), night = full >= 720, two = (n) => String(n).padStart(2, '0'), text = (m) => `${two(Math.floor(m / 60) % 24)}:${two(m % 60)}`, start = a?.at ?? full;
+  openDialog(`<form id="form" novalidate><h2>${esc(task.title)}</h2><div class="field"><label for="ck">${night ? t.clockBed : t.clockWake}</label><input id="ck" type="time" value="${text(start)}" data-first></div><div class="chips quick">${[0, 30, 60, 90, 120, 150].map((n) => `<button type="button" class="line" data-m="${full + n}">${clockText(full + n)}</button>`).join('')}</div><p class="says" id="says" aria-live="polite"></p><p class="muted">${t.clockRule(clockText(full), clockText(zero))}</p><p class="error" id="form-error" role="alert"></p>${buttons(a?.at != null || a?.done >= 1 ? `<button type="button" class="danger" id="wipe">${t.clear}</button>` : '')}</form>`, task.title);
+  const read = () => { const m = /^(\d\d):(\d\d)/.exec($('ck').value); if (!m) return null; const n = +m[1] * 60 + +m[2]; return night && n < 720 ? n + 1440 : Math.max(60, n); }, show = () => { const n = read(); $('says').textContent = n == null ? '' : t.clockSays(Math.round(Math.max(0, Math.min(1, 1 - (n - full) / (zero - full))) * 100)); };
+  $('form').oninput = show; show(); $('form').querySelectorAll('[data-m]').forEach((b) => { b.onclick = () => { $('ck').value = text(+b.dataset.m); show(); }; });
+  $('form').onsubmit = (e) => { e.preventDefault(); const n = read(); if (n == null) return fail('ck', t.clockNeed); closeDialog(); save(task, day, n); };
+  if ($('wipe')) $('wipe').onclick = () => { closeDialog(); save(task, day, 0); };
 }
 /* ---- steps from the iPhone, through its own Shortcuts app ---- */
 export function stepsForm(store) {

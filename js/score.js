@@ -4,7 +4,7 @@
 //                 its value for a day lives in days[date][taskId]; -1 means X.
 // One-off task:   runs = [{ from, to, end: null|done|x|back }], the spans it sat on "today".
 // Every topic is worth the same share of the day; inside it, the day's tasks share equally.
-import { plus, range, toDate, lastOfMonth, weekday, iso } from './dates.js?v=203b10b455';
+import { plus, range, toDate, lastOfMonth, weekday, iso } from './dates.js?v=496238f9bd';
 
 export const BONUS = 5; // points a day gets for work nobody asked for
 /** the bill date a day belongs to: shown from 3 days before, until the next one comes up */
@@ -63,6 +63,9 @@ export class Book {
       if (!plan) return null;
       if (t.flex) plan = { ...plan, target: this.limitOf(t.flex, day) }; // a target worked out for each day
       const raw = this.days[day]?.[t.id], value = raw || 0, x = value < 0;
+      if (t.clock) { // an hour to keep: the time itself is stored, in minutes; full marks up to `full`, then a little less every minute until `zero`
+        const at = value >= 60 ? value : null; return { plan, value, x, out: false, at, done: value <= 0 ? 0 : at == null ? 1 : Math.max(0, Math.min(1, 1 - (at - t.clock.full) / (t.clock.zero - t.clock.full))) };
+      }
       if (t.reach) { const target = this.limitOf(t.reach, day); return { plan: { ...plan, unit: t.unit, target, auto: true }, value: Math.max(0, value), x, out: false, done: value <= 0 ? 0 : target ? Math.min(1, value / target) : 1 }; }
       if (t.limit) { // staying under a limit: full marks inside it, fading to nothing at one and a half times
         const target = this.limitOf(t.limit, day), logged = raw != null && !x, room = target == null ? null : target + (t.limit === 'spend' ? this.limitOf('spare', day) || 0 : 0); // money left over from earlier days covers a dearer one
@@ -93,14 +96,14 @@ export class Book {
   freeWork(day) { return this.tasks.some((t) => this.freeOn(t.topic, day) && this.at(t, day)?.done > 0); }
   bonusOn(day) { return this.tasks.some((t) => { if (!t.saving) return false; const a = this.at(t, day); return !!a && a.done > 0; }); }
   /** still to do that day and worth points */
-  open(t, day) { const a = this.at(t, day); return !!a && !a.x && !a.out && a.done < 1; }
+  open(t, day) { const a = this.at(t, day); return !!a && !a.x && !a.out && a.done < 1 && a.at == null; }
   topicPct(p, day) { if (p.from > day) return null; const s = this.topicOn(p, day); return s.idle || (p.later && !s.tasks) || (!s.share && this.freeOn(p.id, day)) ? null : s.share * 100; }
   streak(t) {
     let n = 0;
     for (let d = this.now, i = 0; i < 730; d = plus(d, -1), i++) { const a = this.at(t, d); if (!a || (a.out && !a.x)) continue; if (a.done >= 1) n++; else if (d !== this.now || a.x) break; }
     return n;
   }
-  tally(day) { const r = { done: 0, x: 0, open: 0 }; for (const t of this.tasks) { const a = this.at(t, day); if (a && (a.free ? a.done >= 1 : !(a.out && !a.x))) r[a.done >= 1 ? 'done' : a.x ? 'x' : 'open']++; } return r; }
+  tally(day) { const r = { done: 0, x: 0, open: 0 }; for (const t of this.tasks) { const a = this.at(t, day); if (a && (a.free ? a.done >= 1 : !(a.out && !a.x))) r[a.done >= 1 || (a.at != null && a.done > 0) ? 'done' : a.x || a.at != null ? 'x' : 'open']++; } return r; }
   /** lifetime records, and the awards they open */
   records() {
     if (this._records) return this._records;
