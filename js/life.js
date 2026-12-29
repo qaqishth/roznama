@@ -1,8 +1,8 @@
 // Calculations behind the built-in topics: calories and weight, salary and spending, books, goals, medals.
 // No DOM here. Health figures are estimates (Mifflin-St Jeor, 7700 kcal per kg), kept inside safe limits.
-import { iso, plus, range, toDate, weekday, weekStart } from './dates.js?v=405a860255';
-import { mean } from './score.js?v=405a860255';
-import { PRAYERS } from './core.js?v=405a860255';
+import { iso, plus, range, toDate, weekday, weekStart } from './dates.js?v=33945aaab6';
+import { mean } from './score.js?v=33945aaab6';
+import { PRAYERS } from './core.js?v=33945aaab6';
 
 const KCAL_PER_KG = 7700, ACTIVITY = { low: 1.2, mid: 1.375, high: 1.55 };
 /** centimetres lost for each kilo, roughly */
@@ -206,8 +206,8 @@ export class Life {
   shiftOn(day) {
     const task = Object.values(this.s.tasks).find((x) => x.flex === 'shift'), from = task?.sched?.[0]?.from; if (!task || day < from) return null; const off = this.s.topics[task.topic]?.off || [], base = task.hours || 8, free = off.includes(weekday(day));
     const kept = this.keep(`sh${day}`, () => { let sum = task.bank || 0; /* hours kept from before the site */ for (let d = from; d < day; d = plus(d, 1)) { const v = this.s.days[d]?.[task.id]; if (v > 0 && !this.s.days[d][`off:${task.id}`]) sum += Math.min(DAYMAX, v) - (off.includes(weekday(d)) ? 0 : base); } return Math.round(sum * 100) / 100; }); // a day with no hours written is left out
-    const v = Math.max(0, this.s.days[day]?.[task.id] || 0), after = Math.round((kept + v - (free ? 0 : base)) * 100) / 100; // today joins once it is a full day, or one the extra hours cover
-    return { base, kept, free, target: free ? null : base, balance: v > 0 && (free || day < this.now || v >= base || after >= 0) ? after : kept };
+    const v = Math.max(0, this.s.days[day]?.[task.id] || 0), after = Math.round((kept + v - (free ? 0 : base)) * 100) / 100; // today joins once it is a full day; a shorter one is settled when it is over
+    return { base, kept, free, target: free ? null : base, balance: v > 0 && (free || day < this.now || v >= base) ? after : kept };
   }
   /** this year's reading: every book that isn't left out and wasn't finished in an earlier year */
   yearBooks() {

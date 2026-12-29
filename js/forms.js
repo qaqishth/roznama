@@ -1,15 +1,15 @@
 // The three dialogs: task, topic, and adding a whole list from text.
-import { finds, guess, LINES, LINE_GROUPS } from './icons.js?v=405a860255';
-import { clockText, dec, t, cash, dLong, dMonth, dShort, local, num } from './i18n.js?v=405a860255';
-import { plus, range, toDate, weekday } from './dates.js?v=405a860255';
-import { $, badge, bloom, esc, WEEK_TINT, icon, ICONS, iconButton, heatKey, ring, tip, toast, tintOf, TINTS, tone, hue } from './ui.js?v=405a860255';
-import { sample, world } from './world.js?v=405a860255';
-import { CATEGORIES } from './core.js?v=405a860255';
-import { NUTRIENTS, CM, healthPlan, LOWEST, lowestWeight } from './life.js?v=405a860255';
-import { newId } from './store.js?v=405a860255';
-import { band, isFinished, isLive, lastRun, planToday, reschedule, scheduleOn, sendBack } from './score.js?v=405a860255';
-import { norm, parseBulk } from './bulk.js?v=405a860255';
-import { describe } from './views/topics.js?v=405a860255';
+import { finds, guess, LINES, LINE_GROUPS } from './icons.js?v=33945aaab6';
+import { clockText, dec, t, cash, dLong, dMonth, dShort, local, num } from './i18n.js?v=33945aaab6';
+import { plus, range, toDate, weekday } from './dates.js?v=33945aaab6';
+import { $, badge, bloom, esc, WEEK_TINT, icon, ICONS, iconButton, heatKey, ring, tip, toast, tintOf, TINTS, tone, hue } from './ui.js?v=33945aaab6';
+import { sample, world } from './world.js?v=33945aaab6';
+import { CATEGORIES } from './core.js?v=33945aaab6';
+import { NUTRIENTS, CM, healthPlan, LOWEST, lowestWeight } from './life.js?v=33945aaab6';
+import { newId } from './store.js?v=33945aaab6';
+import { band, isFinished, isLive, lastRun, planToday, reschedule, scheduleOn, sendBack } from './score.js?v=33945aaab6';
+import { norm, parseBulk } from './bulk.js?v=33945aaab6';
+import { describe } from './views/topics.js?v=33945aaab6';
 
 let opener;
 export function openDialog(html, label) {

@@ -1,11 +1,11 @@
-import { guess } from '../icons.js?v=405a860255';
-import { cupsBy } from '../life.js?v=405a860255';
-import { clockText, t, lang, cash, dFull, dLong, dShort, local, num } from '../i18n.js?v=405a860255';
-import { toDate, plus, range, weekday, weekStart } from '../dates.js?v=405a860255';
-import { band, BONUS } from '../score.js?v=405a860255';
-import { badge, bloom, esc, WEEK_TINT, icon, iconButton, hue, tip, tone } from '../ui.js?v=405a860255';
-import { living, sample, world } from '../world.js?v=405a860255';
-import { lineOf } from '../lines.js?v=405a860255';
+import { guess } from '../icons.js?v=33945aaab6';
+import { cupsBy } from '../life.js?v=33945aaab6';
+import { clockText, t, lang, cash, dFull, dLong, dShort, local, num } from '../i18n.js?v=33945aaab6';
+import { toDate, plus, range, weekday, weekStart } from '../dates.js?v=33945aaab6';
+import { band, BONUS } from '../score.js?v=33945aaab6';
+import { badge, bloom, esc, WEEK_TINT, icon, iconButton, hue, tip, tone } from '../ui.js?v=33945aaab6';
+import { living, sample, world } from '../world.js?v=33945aaab6';
+import { lineOf } from '../lines.js?v=33945aaab6';
 
 export const startCard = () => `<section class="start">${badge('leaf', 60, 'huge')}<h2>${t.startTitle}</h2><p>${t.startText}</p><div class="actions"><button type="button" class="main" data-do="new-topic">${t.addTopic}</button><button type="button" class="line" data-do="bulk">${t.startMany}</button></div></section>`;
 

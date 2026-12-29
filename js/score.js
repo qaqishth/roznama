@@ -4,7 +4,7 @@
 //                 its value for a day lives in days[date][taskId]; -1 means X.
 // One-off task:   runs = [{ from, to, end: null|done|x|back }], the spans it sat on "today".
 // Every topic is worth the same share of the day; inside it, the day's tasks share equally.
-import { plus, range, toDate, lastOfMonth, weekday, iso } from './dates.js?v=405a860255';
+import { plus, range, toDate, lastOfMonth, weekday, iso } from './dates.js?v=33945aaab6';
 
 export const BONUS = 5; // points a day gets for work nobody asked for
 /** the bill date a day belongs to: shown from 3 days before, until the next one comes up */
@@ -71,7 +71,8 @@ export class Book {
         const target = this.limitOf(t.limit, day), logged = raw != null && !x, room = target == null ? null : target + (t.limit === 'spend' ? this.limitOf('spare', day) || 0 : 0); // money left over from earlier days covers a dearer one
         return { plan: { ...plan, unit: t.unit, target, limit: true }, value, logged, x, out: false, over: logged && target != null && value > room + 1e-6, done: !logged ? 0 : target == null || value <= room + 1e-6 ? 1 : target <= 0 ? 0 : Math.max(0, 1 - (value - room) / (target * 0.5)) };
       }
-      return { plan, value, x, out: false, done: value <= 0 ? 0 : plan.unit && plan.target ? Math.min(1, (value + (t.flex === 'shift' ? this.limitOf('kept', day) || 0 : 0)) / plan.target) : 1 };
+      const real = (more) => (value <= 0 ? 0 : plan.unit && plan.target ? Math.min(1, (value + more) / plan.target) : 1), a = { plan, value, x, out: false, done: real(0) };
+      return t.flex === 'shift' ? { ...a, score: real(this.limitOf('kept', day) || 0) } : a; // `done` is the day's own hours; `score` also counts the extra ones kept from before, so the day isn't lowered
     }
     const run = this.runOn(t, day);
     if (!run) return null;
@@ -82,7 +83,7 @@ export class Book {
     const key = `${p.id}|${day}`;
     if (!this.memo.has(key)) {
       const all = this.of(p.id).map((t) => this.at(t, day)).filter(Boolean), free = this.freeOn(p.id, day), counted = all.filter((a) => (free ? !a.x : !a.out));
-      this.memo.set(key, { tasks: all.length, counted: counted.length, idle: !!all.length && !counted.length && all.every((a) => a.out && !a.x), share: counted.length ? counted.reduce((s, a) => s + a.done, 0) / counted.length : 0 });
+      this.memo.set(key, { tasks: all.length, counted: counted.length, idle: !!all.length && !counted.length && all.every((a) => a.out && !a.x), share: counted.length ? counted.reduce((s, a) => s + a.done, 0) / counted.length : 0, score: counted.length ? counted.reduce((s, a) => s + (a.score ?? a.done), 0) / counted.length : 0 });
     }
     return this.memo.get(key);
   }
@@ -90,7 +91,7 @@ export class Book {
   day(day) {
     const key = `#${day}`;
     if (!this.memo.has(key)) { const a = this.active(day).filter((p) => !this.freeOn(p.id, day) && !this.topicOn(p, day).idle && !(p.later && !this.of(p.id).some((t) => this.at(t, day)))); // a topic with only optional tasks that day is left out; a topic whose tasks come as they come only counts on days that have some
-      this.memo.set(key, a.length ? Math.min(100, Math.round((a.reduce((s, p) => s + this.topicOn(p, day).share, 0) / a.length) * 100) + (this.bonusOn(day) ? BONUS : 0) + (this.freeWork(day) ? BONUS : 0)) : null); }
+      this.memo.set(key, a.length ? Math.min(100, Math.round((a.reduce((s, p) => s + this.topicOn(p, day).score, 0) / a.length) * 100) + (this.bonusOn(day) ? BONUS : 0) + (this.freeWork(day) ? BONUS : 0)) : null); }
     return this.memo.get(key);
   }
   freeWork(day) { return this.tasks.some((t) => this.freeOn(t.topic, day) && this.at(t, day)?.done > 0); }
@@ -107,7 +108,7 @@ export class Book {
     for (let d = this.now, i = 0; i < 730; d = plus(d, -1), i++) { const a = this.at(t, d); if (!a || (a.out && !a.x)) continue; if (a.done >= 1) n++; else if (d !== this.now || a.x) break; }
     return n;
   }
-  tally(day) { const r = { done: 0, x: 0, open: 0 }; for (const t of this.tasks) { const a = this.at(t, day); if (a && (a.free ? a.done >= 1 : !(a.out && !a.x))) r[a.done >= 1 || (a.at != null && a.done > 0) ? 'done' : a.x || a.at != null ? 'x' : 'open']++; } return r; }
+  tally(day) { const r = { done: 0, x: 0, open: 0 }; for (const t of this.tasks) { const a = this.at(t, day); if (a && (a.free ? a.done >= 1 : !(a.out && !a.x))) r[a.done >= 1 || (a.score >= 1 && day < this.now) || (a.at != null && a.done > 0) ? 'done' : a.x || a.at != null ? 'x' : 'open']++; } return r; }
   /** lifetime records, and the awards they open */
   records() {
     if (this._records) return this._records;

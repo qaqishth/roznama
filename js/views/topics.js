@@ -1,8 +1,8 @@
-import { t, cash, dShort, local } from '../i18n.js?v=405a860255';
-import { isFinished, isLive, lastRun, scheduleOn } from '../score.js?v=405a860255';
-import { badge, esc, icon, iconButton, hue, tip, tone } from '../ui.js?v=405a860255';
-import { picture, startCard } from './day.js?v=405a860255';
-import { goalBlock } from './goals.js?v=405a860255';
+import { t, cash, dShort, local } from '../i18n.js?v=33945aaab6';
+import { isFinished, isLive, lastRun, scheduleOn } from '../score.js?v=33945aaab6';
+import { badge, esc, icon, iconButton, hue, tip, tone } from '../ui.js?v=33945aaab6';
+import { picture, startCard } from './day.js?v=33945aaab6';
+import { goalBlock } from './goals.js?v=33945aaab6';
 export function describe(task, book) {
   if (task.type === 'bill') return `${cash(task.amount)}${t.comma}${t.monthly(task.dom)}`;
   if (task.type === 'once') return isFinished(task) ? t.finishedOn(dShort(lastRun(task).to)) : [book.onToday(task) ? t.inToday : t.onceLabel, task.due && t.until(dShort(task.due))].filter(Boolean).join(t.comma);
