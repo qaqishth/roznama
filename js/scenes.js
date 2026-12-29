@@ -1,10 +1,10 @@
 // Drawn scenes inside the topics: the library, the body month by month, and the piggy bank.
-import { t, cash, dLong, dMonth, dShort, lang, num } from './i18n.js?v=9915d9d6a4';
-import { weekday } from './dates.js?v=9915d9d6a4';
-import { band } from './score.js?v=9915d9d6a4';
-import { CM, REWARD } from './life.js?v=9915d9d6a4';
-import { badge, esc, icon, iconButton, tip, tone } from './ui.js?v=9915d9d6a4';
-import { ART } from './world.js?v=9915d9d6a4';
+import { t, cash, dLong, dMonth, dShort, lang, num } from './i18n.js?v=331f0cd1fa';
+import { weekday } from './dates.js?v=331f0cd1fa';
+import { band } from './score.js?v=331f0cd1fa';
+import { CM, REWARD } from './life.js?v=331f0cd1fa';
+import { badge, esc, icon, iconButton, tip, tone } from './ui.js?v=331f0cd1fa';
+import { ART } from './world.js?v=331f0cd1fa';
 
 const seedOf = (s) => [...String(s)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 9973, 7);
 const CLOTH = 7; // cloth colours for the covers, set in the stylesheet
@@ -57,7 +57,7 @@ export function bodyScene(life, book) {
 }
 
 /* ---- savings: a glass piggy bank ---- */
-export function piggy(have, goal, week, act = 'data-do="tap-extra"', hint = t.pigTap) {
+export function piggy(have, goal, week, act = 'data-do="plan" data-kind="money"', hint = '') {
   const p = goal ? Math.min(100, Math.round((have / goal) * 100)) : have ? 34 : 0, top = 148 - p * 1.16, body = 'M48 92C48 58 82 38 122 38C140 38 154 42 166 49C172 41 182 37 191 38C189 45 188 51 187 57C193 63 197 70 200 78L212 80C216 81 218 84 218 88V104C218 108 216 111 212 112L201 115C196 124 189 131 180 137V152C180 155 178 157 175 157H161C158 157 156 155 156 152V146C142 149 112 149 98 146V152C98 155 96 157 93 157H79C76 157 74 155 74 152V136C58 126 48 110 48 92Z';
   return `<div class="piggy" ${tone(p)}><button type="button" ${act} aria-label="${t.mSaved} ${cash(have)}"><svg viewBox="22 4 206 160" aria-hidden="true"><defs><clipPath id="pig"><path d="${body}"/></clipPath></defs><g class="coin"><circle cx="118" cy="18" r="12"/><path d="M118 12v12M114.500 14.500h5a2.500 2.500 0 0 1 0 5h-3a2.500 2.500 0 0 0 0 5h5" /></g><path class="tail" d="M48 86c-10 2-16-4-13-10s11-3 8 3-12 6-16 1"/><path class="glass" d="${body}"/><g clip-path="url(#pig)"><path class="level" d="M20 ${top.toFixed(1)}q26 -7 52 0t52 0 52 0 52 0V170H20Z"/></g><path class="edge" d="${body}"/><path class="slot" d="M104 46h30"/><circle class="eye" cx="178" cy="76" r="3.800"/><path class="nose" d="M209 91v10"/><path class="ear" d="M163 52c4 6 10 9 17 9"/></svg><strong><bdi>${cash(have)}</bdi></strong></button><p>${goal ? `<b>${p}%</b> ${t.mOf(cash(goal))}` : ''}</p>${week ? `<p class="plus">${t.pigMonth(cash(week))}</p>` : `<p class="plus">${hint}</p>`}</div>`;
 }

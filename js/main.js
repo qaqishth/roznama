@@ -1,18 +1,18 @@
-import { dec, t, cash, lang, local, setLang, dLong } from './i18n.js?v=9915d9d6a4';
-import { plus, today } from './dates.js?v=9915d9d6a4';
-import { Book, band, endRun, isFinished, lastRun, planToday, sendBack } from './score.js?v=9915d9d6a4';
-import { finish, store } from './setup.js?v=9915d9d6a4';
-import { actions as guideActions, add as guideAdd, guideView, setOff, tour } from './guide.js?v=9915d9d6a4';
-import { DAYMAX, Life } from './life.js?v=9915d9d6a4';
-import { notices } from './notices.js?v=9915d9d6a4';
-import { $, burst, dayIcon, esc, floatUp, glide, icon, logo, roll, toast, tone } from './ui.js?v=9915d9d6a4';
-import { bump, stepsForm, bellForm, lineForm, projItemForm, moneyFlatForm, payForm, sizesForm, wishForm, billForm, bookForm, bulkForm, extraForm, mealsForm, recapForm, closeDialog, detailsForm, goalForm, logForm, openDialog, planForm, restoreFocus, taskForm, topicForm, weighForm, yearForm } from './forms.js?v=9915d9d6a4';
-import { newId } from './store.js?v=9915d9d6a4';
-import { enableDrag } from './drag.js?v=9915d9d6a4';
-import { dayView, tick } from './views/day.js?v=9915d9d6a4';
-import { topicsView } from './views/topics.js?v=9915d9d6a4';
-import { progressView, tell } from './views/progress.js?v=9915d9d6a4';
-import { gateView, profileView, tools } from './views/other.js?v=9915d9d6a4';
+import { dec, t, cash, lang, local, setLang, dLong } from './i18n.js?v=331f0cd1fa';
+import { plus, today } from './dates.js?v=331f0cd1fa';
+import { Book, band, endRun, isFinished, lastRun, planToday, sendBack } from './score.js?v=331f0cd1fa';
+import { finish, store } from './setup.js?v=331f0cd1fa';
+import { actions as guideActions, add as guideAdd, guideView, setOff, tour } from './guide.js?v=331f0cd1fa';
+import { DAYMAX, Life } from './life.js?v=331f0cd1fa';
+import { notices } from './notices.js?v=331f0cd1fa';
+import { $, burst, dayIcon, esc, floatUp, glide, icon, logo, roll, toast, tone } from './ui.js?v=331f0cd1fa';
+import { bump, stepsForm, bellForm, lineForm, projItemForm, moneyFlatForm, payForm, sizesForm, wishForm, billForm, bookForm, bulkForm, mealsForm, recapForm, closeDialog, detailsForm, goalForm, logForm, openDialog, planForm, restoreFocus, taskForm, topicForm, weighForm, yearForm } from './forms.js?v=331f0cd1fa';
+import { newId } from './store.js?v=331f0cd1fa';
+import { enableDrag } from './drag.js?v=331f0cd1fa';
+import { dayView, tick } from './views/day.js?v=331f0cd1fa';
+import { topicsView } from './views/topics.js?v=331f0cd1fa';
+import { progressView, tell } from './views/progress.js?v=331f0cd1fa';
+import { gateView, profileView, tools } from './views/other.js?v=331f0cd1fa';
 
 const GATES = ['signin', 'signup', 'forgot', 'sent', 'full', 'confirm'], PAGES = ['today', 'topics', 'progress', 'profile'];
 const app = {
@@ -100,7 +100,6 @@ store.subscribe(later);
 
 /* tasks filled by their own sheet; returns true when one opened */
 function entry(x) {
-  if (x.bonus) return extraForm(app, x), true;
   if (x.limit === 'spend') return (app.life.money(app.day) ? logForm(app, x) : planForm(app, 'money')), true;
   if (x.limit || x.reach) return (app.life.health(app.day) ? mealsForm(app) : planForm(app, 'health')), true;
   return false;
@@ -131,11 +130,11 @@ const actions = {
   go: (e) => app.go(e.dataset.to), day: (e) => { const d = plus(app.day, +e.dataset.by); if (d <= app.now) app.day = d; app.preview = null; draw(); },
   tap: (e, ev) => {
     const x = app.task(e.dataset.id), a = app.book.at(x, app.day), next = a.x || a.done >= 1 ? 'open' : 'done', r = e.getBoundingClientRect(), key = !ev.clientX && !ev.clientY;
-    if ((x.limit || x.reach || x.bonus) && !a.x && entry(x)) return;
+    if ((x.limit || x.reach) && !a.x && entry(x)) return;
     if (next === 'done') { touched = { id: x.id, x: key ? 50 : ((ev.clientX - r.left) / r.width) * 100, y: key ? 50 : ((ev.clientY - r.top) / r.height) * 100 }; navigator.vibrate?.(12); }
     setState(x, next);
   },
-  x: (e) => { const x = app.task(e.dataset.id); setState(x, app.book.at(x, app.day).x ? 'open' : 'x'); }, turn: (e) => { app.day = app.now; const r = e.getBoundingClientRect(), by = +e.dataset.by; if (by > 0) floatUp(r.left + r.width / 2, r.top, `+${by}`); leaf = by; setCount('pages', app.life.value('pages', app.now) + +e.dataset.by); }, room: (e) => { app.room = e.dataset.id; app.tab = ROOMS[e.dataset.id] || 'room'; app.go('progress'); }, 'year-books': () => yearForm(app), 'tap-extra': () => { app.day = app.now; const x = store.tasks.extra; if (x) extraForm(app, x); }, step: (e) => { touched = { id: e.dataset.id, x: 50, y: 100 }; const by = +e.dataset.by, r = e.getBoundingClientRect(); if (by > 0) floatUp(r.left + r.width / 2, r.top, `+${by}`); e.dataset.id === 'spend' ? setSpend(Math.max(0, app.life.value('spend', app.day)) + by) : setCount(e.dataset.id, app.life.value(e.dataset.id, app.day) + by); },
+  x: (e) => { const x = app.task(e.dataset.id); setState(x, app.book.at(x, app.day).x ? 'open' : 'x'); }, turn: (e) => { app.day = app.now; const r = e.getBoundingClientRect(), by = +e.dataset.by; if (by > 0) floatUp(r.left + r.width / 2, r.top, `+${by}`); leaf = by; setCount('pages', app.life.value('pages', app.now) + +e.dataset.by); }, room: (e) => { app.room = e.dataset.id; app.tab = ROOMS[e.dataset.id] || 'room'; app.go('progress'); }, 'year-books': () => yearForm(app), step: (e) => { touched = { id: e.dataset.id, x: 50, y: 100 }; const by = +e.dataset.by, r = e.getBoundingClientRect(); if (by > 0) floatUp(r.left + r.width / 2, r.top, `+${by}`); e.dataset.id === 'spend' ? setSpend(Math.max(0, app.life.value('spend', app.day)) + by) : setCount(e.dataset.id, app.life.value(e.dataset.id, app.day) + by); },
   'to-today': (e) => store.put('tasks', planToday(app.task(e.dataset.id), app.now)),
   'new-task': (e) => taskForm(app, null, e.dataset.topic, !!e.dataset.now), 'edit-task': (e) => taskForm(app, app.task(e.dataset.id)), 'remove-task': (e) => app.removeTask(app.task(e.dataset.id)),
   'new-topic': () => topicForm(app), 'edit-topic': (e) => topicForm(app, store.topics[e.dataset.id]), 'remove-topic': (e) => app.removeTopic(store.topics[e.dataset.id]),

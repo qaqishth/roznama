@@ -1,14 +1,14 @@
 // The three dialogs: task, topic, and adding a whole list from text.
-import { dec, t, cash, dLong, dMonth, dShort, local, num } from './i18n.js?v=9915d9d6a4';
-import { plus, range, toDate, weekday } from './dates.js?v=9915d9d6a4';
-import { $, badge, bloom, esc, WEEK_TINT, icon, ICONS, iconButton, heatKey, ring, tip, toast, tintOf, TINTS, tone, hue } from './ui.js?v=9915d9d6a4';
-import { sample, world } from './world.js?v=9915d9d6a4';
-import { CATEGORIES } from './core.js?v=9915d9d6a4';
-import { CM, healthPlan, LOWEST, lowestWeight } from './life.js?v=9915d9d6a4';
-import { newId } from './store.js?v=9915d9d6a4';
-import { band, isFinished, isLive, lastRun, planToday, reschedule, scheduleOn, sendBack } from './score.js?v=9915d9d6a4';
-import { norm, parseBulk } from './bulk.js?v=9915d9d6a4';
-import { describe } from './views/topics.js?v=9915d9d6a4';
+import { dec, t, cash, dLong, dMonth, dShort, local, num } from './i18n.js?v=331f0cd1fa';
+import { plus, range, toDate, weekday } from './dates.js?v=331f0cd1fa';
+import { $, badge, bloom, esc, WEEK_TINT, icon, ICONS, iconButton, heatKey, ring, tip, toast, tintOf, TINTS, tone, hue } from './ui.js?v=331f0cd1fa';
+import { sample, world } from './world.js?v=331f0cd1fa';
+import { CATEGORIES } from './core.js?v=331f0cd1fa';
+import { CM, healthPlan, LOWEST, lowestWeight } from './life.js?v=331f0cd1fa';
+import { newId } from './store.js?v=331f0cd1fa';
+import { band, isFinished, isLive, lastRun, planToday, reschedule, scheduleOn, sendBack } from './score.js?v=331f0cd1fa';
+import { norm, parseBulk } from './bulk.js?v=331f0cd1fa';
+import { describe } from './views/topics.js?v=331f0cd1fa';
 
 let opener;
 export function openDialog(html, label) {
@@ -246,15 +246,6 @@ export function billForm(app, id) {
   const sync = () => { const p = life.plan('money'); if (p) store.setPlan('money', { ...p, fixed: { ...p.fixed, bills: life.bills().reduce((a, x) => a + x.amount, 0) } }); };
   $('form').onsubmit = (e) => { e.preventDefault(); const title = $('bl-name').value.trim(), amount = val('bl-sum'), dom = Math.round(+$('bl-day').value); if (!title || !(amount > 0)) return fail(title ? 'bl-sum' : 'bl-name', t.needBill); if (!(dom >= 1 && dom <= 31)) return fail('bl-day', t.needDom); store.put('tasks', { ...(b || { id: newId(), topic, type: 'bill', grace: 7, order: Date.now(), from: app.now, paid: {} }), title: b && title === local(b.title) ? b.title : title, amount, dom }); sync(); closeDialog(); };
   if ($('gone')) $('gone').onclick = () => { closeDialog(); store.drop('tasks', b.id); sync(); toast(t.removed(local(b.title)), () => { store.put('tasks', b); sync(); }); };
-}
-/* ---- extra savings: only ever adds ---- */
-export function extraForm(app, task) {
-  const { store, day, life } = app, now = life.value(task.id, day);
-  openDialog(`<form id="form" novalidate><h2>${t.extraTitle}</h2><p class="muted">${t.extraText}</p><div class="field"><label for="much">${t.putAside}</label><div class="amount">${iconButton('minus', t.less, 'data-by="-0.5"')}<input id="much" type="text" inputmode="decimal" autocomplete="off" data-first value="${now || ''}">${iconButton('plus', t.moreOne, 'data-by="0.5"')}</div></div><div class="chips quick">${[1, 2, 3, 5, 10].map((n) => `<button type="button" class="line" data-n="${n}">${n}</button>`).join('')}</div><p class="error" id="form-error" role="alert"></p>${buttons(now ? `<button type="button" class="danger" id="wipe">${t.clear}</button>` : '')}</form>`, t.extraTitle);
-  $('form').querySelectorAll('[data-n]').forEach((b) => { b.onclick = () => { $('much').value = b.dataset.n; }; });
-  $('form').querySelectorAll('[data-by]').forEach((b) => { b.onclick = () => { $('much').value = Math.max(0, Math.round((dec($('much').value, true) + +b.dataset.by) * 1000) / 1000) || ''; }; });
-  $('form').onsubmit = (e) => { e.preventDefault(); const n = dec($('much').value, true); if (!(n > 0)) return fail('much', t.needTarget); app.touch(task.id); store.mark(day, task.id, Math.round(n * 100) / 100); closeDialog(); };
-  if ($('wipe')) $('wipe').onclick = () => { store.mark(day, task.id, 0); closeDialog(); };
 }
 /* ---- the recap that greets the first visit after a week, a month or a year ends ---- */
 export function recapForm(app, queue, then = () => {}) {

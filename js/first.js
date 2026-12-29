@@ -1,7 +1,7 @@
 // The first visit, one small step at a time: pick topics, fill each with tasks, choose goals, add the numbers that need you.
 // Nothing here is personal; it is the same for every new account, and everything can be changed later.
-import { TASKS } from './core.js?v=9915d9d6a4';
-import { lang, local } from './i18n.js?v=9915d9d6a4';
+import { TASKS } from './core.js?v=331f0cd1fa';
+import { lang, local } from './i18n.js?v=331f0cd1fa';
 const N = (ar, en) => ({ ar, en }), MIN = N('دقيقة', 'min');
 /* a ready task: key, title, chosen at first, hint, and its plan. A key found in core.js brings that task's own calculation */
 const T = (key, title, on, hint, plan) => ({ key, title, on: !!on, hint, plan });
@@ -18,7 +18,7 @@ export const SECTIONS = [
     { id: 'project', icon: 'star', name: N('مشروعي الخاص', 'My own project'), about: N('نص ساعة باليوم بتطلع مشروع كامل بسنة', 'Half an hour a day is a whole project in a year'), goal: N('أكبر مشروعي', 'Grow my project'), tasks: [T('step', N('شغل على المشروع', 'Work on it'), 1, N('30 دقيقة', '30 minutes'), { unit: MIN, target: 30 }), T('idea', N('كتابة الخطوة الجاي', 'Write the next step'), 0)] },
     { id: 'read', icon: 'read', name: N('قراءة', 'Reading'), about: N('بتسجل صفحاتك، ومنحكيلك متى بيخلص الكتاب', 'Log your pages and see when the book will end'), goal: N('أقرأ كل يوم', 'Read every day'), tasks: [T('pages', N('صفحات اليوم', "Today's pages"), 1, N('10 صفحات', '10 pages'))] }]],
   [N('الحياة', 'Life'), [
-    { id: 'money', icon: 'money', name: N('المصاري', 'Money'), about: N('حد يومي من راتبك، وحصالة بتكبر', 'A daily limit from your salary and a piggy bank that grows'), goal: N('أصرف ضمن حدي', 'Spend inside my limit'), tasks: [T('spend', N('مصروف اليوم', "Today's spending"), 1, N('حدك اليومي بينحسب من الراتب', 'Your daily limit comes from your salary')), T('extra', N('جمعت زيادة', 'Extra saved'), 1, N('اختياري، وبيزيد السكور بس', 'Optional; it only adds points'))] },
+    { id: 'money', icon: 'money', name: N('المصاري', 'Money'), about: N('حد يومي من راتبك، وحصالة بتكبر', 'A daily limit from your salary and a piggy bank that grows'), goal: N('أصرف ضمن حدي', 'Spend inside my limit'), tasks: [T('spend', N('مصروف اليوم', "Today's spending"), 1, N('حدك اليومي بينحسب من الراتب', 'Your daily limit comes from your salary'))] },
     { id: 'home', icon: 'home', name: N('البيت', 'Home'), about: N('ترتيب صغير كل يوم بدل يوم كامل', 'A little each day instead of a whole day'), goal: N('بيتي مرتب', 'Keep my home tidy'), tasks: [T('tidy', N('ترتيب 10 دقايق', '10 minutes of tidying'), 1), T('wash', N('غسيل', 'Laundry'), 0, N('مرة بالأسبوع', 'Once a week'), 'week')] },
     { id: 'people', icon: 'family', name: N('أهلي وصحابي', 'Family and friends'), about: N('الناس اللي بتحبهم إلهم وقت بيومك', 'The people you love get a place in your day'), goal: N('وقت أكتر مع اللي بحبهم', 'More time with people I love'), tasks: [T('together', N('وقت مع العيلة', 'Family time'), 1), T('call', N('مكالمة حدا اشتقتله', 'Call someone you miss'), 1, N('مرة بالأسبوع', 'Once a week'), 'week')] },
     { id: 'pray', icon: 'pray', name: N('الصلاة', 'Prayer'), about: N('الصلوات الخمس، كل وحدة بكبسة', 'The five prayers, one press each'), goal: N('ألتزم بصلاتي', 'Keep my prayers'), tasks: [T('fajr', N('الفجر', 'Fajr'), 1), T('dhuhr', N('الظهر', 'Dhuhr'), 1), T('asr', N('العصر', 'Asr'), 1), T('maghrib', N('المغرب', 'Maghrib'), 1), T('isha', N('العشاء', 'Isha'), 1), T('baqara', N('سورة البقرة', 'Surah Al-Baqarah'), 0)] },

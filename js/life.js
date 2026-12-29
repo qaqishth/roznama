@@ -1,8 +1,8 @@
 // Calculations behind the built-in topics: calories and weight, salary and spending, books, goals, medals.
 // No DOM here. Health figures are estimates (Mifflin-St Jeor, 7700 kcal per kg), kept inside safe limits.
-import { iso, plus, range, toDate, weekday, weekStart } from './dates.js?v=9915d9d6a4';
-import { mean } from './score.js?v=9915d9d6a4';
-import { PRAYERS } from './core.js?v=9915d9d6a4';
+import { iso, plus, range, toDate, weekday, weekStart } from './dates.js?v=331f0cd1fa';
+import { mean } from './score.js?v=331f0cd1fa';
+import { PRAYERS } from './core.js?v=331f0cd1fa';
 
 const KCAL_PER_KG = 7700, ACTIVITY = { low: 1.2, mid: 1.375, high: 1.55 };
 /** centimetres lost for each kilo, roughly */
@@ -32,7 +32,7 @@ export class Life {
   /** the day expectations are counted from: today, or the first day when that is still ahead */
   get base() { const s = this.s.plans?.start?.day; return s && s > this.now ? s : this.now; }
   value(id, day) { return Math.max(0, this.s.days[day]?.[id] || 0); }
-  limit(kind, day) { return kind === 'project' ? this.workOn(day)?.target ?? null : kind === 'books' ? this.readOn(day)?.target ?? null : kind === 'shift' ? this.shiftOn(day)?.target ?? null : kind === 'kept' ? Math.max(0, this.shiftOn(day)?.kept || 0) : kind === 'calories' ? this.health(day)?.limit ?? null : kind === 'protein' ? this.health(day)?.protein ?? null : this.money(day)?.limit ?? null; }
+  limit(kind, day) { return kind === 'project' ? this.workOn(day)?.target ?? null : kind === 'books' ? this.readOn(day)?.target ?? null : kind === 'shift' ? this.shiftOn(day)?.target ?? null : kind === 'spare' ? Math.max(0, this.spareOn(day)?.kept || 0) : kind === 'kept' ? Math.max(0, this.shiftOn(day)?.kept || 0) : kind === 'calories' ? this.health(day)?.limit ?? null : kind === 'protein' ? this.health(day)?.protein ?? null : this.money(day)?.limit ?? null; }
 
   /* ---- body ---- */
   weights() { return this.keep('w', () => Object.values(this.s.weights).sort((a, b) => (a.id < b.id ? -1 : 1))); }
@@ -97,6 +97,12 @@ export class Life {
     // a working day nothing was written for counts as fully spent, so the leftover is never too hopeful
     const real = p.salary - fixedTotal - sum(all, (d) => (this.s.days[d]?.spend == null ? cost(d) : out(d)));
     return { ...p, fixedTotal, free: budget, budget: shown, start, open, end, spent, before, left: shown - spent, days: range(day, end).length, limit: cost(day), even: shown / Math.max(1, mine.filter((d) => cost(d)).length), started, save: started ? p.salary - fixedTotal - budget : 0, real: started ? real : 0 };
+  }
+  /** the same daily money every day: what was left of it, or spent over it, adds up in a running balance until the next salary */
+  spareOn(day) {
+    const p = this.plan('money', day), m = p?.daily && this.money(day); if (!m) return null; const begin = this.begins(p), from = m.start < begin ? begin : m.start, raw = (d) => this.s.days[d]?.spend, round = (n) => Math.round(n * 1000) / 1000;
+    const kept = this.keep(`sp${day}`, () => round(day <= from ? 0 : range(from, plus(day, -1)).reduce((a, d) => (raw(d) >= 0 ? a + this.money(d).limit - raw(d) : a), 0))), v = raw(day), after = round(kept + m.limit - (v || 0)); // a day nothing was written for is left out
+    return { kept, balance: v >= 0 && (day < this.now || v > m.limit) ? after : kept };
   }
   begins(p) { return p.have != null ? this.s.plans.money.versions[0].from : p.starts; }
   /** the salary months that are over since the plan began, with what each one really left */
@@ -384,7 +390,7 @@ export class Life {
       const o = this.outlook(), way = o && o.start > o.goal ? ((o.start - o.kg) / (o.start - o.goal)) * 100 : 0, bills = Object.values(this.s.tasks).filter((t) => t.type === 'bill').flatMap((t) => Object.entries(t.paid || {})).filter(([due, p]) => p.day <= due).length, back = days.filter((d, n) => n && (book.day(days[n - 1]) ?? 100) < 50 && (book.day(d) ?? 0) >= 75).length;
       const list = [['pray', 'pray', run(good(PRAYERS)), [7, 30, 90]], ['fajr', 'pray', run(good(['fajr'])), [7, 30, 90]], ['baqara', 'pray', total(good(['baqara'])), [7, 40, 120]], ['food', 'food', total(good(['calories'])), [7, 30, 90]], ['protein', 'food', total(good(['protein'])), [7, 30, 90]], ['water', 'food', total(good(['water'])), [7, 30, 90]], ['meals', 'food', Object.keys(this.s.meals || {}).length, [3, 10, 25]],
         ['sport', 'sport', total(good(['train'])), [10, 40, 120]], ['walk', 'sport', total(good(['walk'])), [10, 40, 120]], ['minutes', 'sport', days.reduce((a, d) => a + this.moved(d), 0), [600, 3000, 10000]], ['weight', 'sport', way, [25, 50, 100]], ['vits', 'vits', total(good(vits)), [7, 30, 90]],
-        ['book', 'read', this.books().filter((b) => b.finished).length, [1, 5, 12]], ['pages', 'read', sum('pages'), [300, 1500, 5000]], ['readrun', 'read', run(kept('pages', 1)), [7, 30, 90]], ['save', 'money', this.saved(), [goal * 0.25, goal * 0.5, goal]], ['spend', 'money', total(good(['spend'])), [7, 30, 90]], ['bills', 'money', bills, [3, 12, 36]], ['extra', 'money', total(kept('extra', 0.01)), [5, 25, 75]],
+        ['book', 'read', this.books().filter((b) => b.finished).length, [1, 5, 12]], ['pages', 'read', sum('pages'), [300, 1500, 5000]], ['readrun', 'read', run(kept('pages', 1)), [7, 30, 90]], ['save', 'money', this.saved(), [goal * 0.25, goal * 0.5, goal]], ['spend', 'money', total(good(['spend'])), [7, 30, 90]], ['bills', 'money', bills, [3, 12, 36]],
         ['green', 'all', rec.longest, [3, 7, 30]], ['full', 'all', rec.full, [1, 10, 50]], ['weeks', 'all', strong, [1, 8, 26]], ['tasks', 'all', rec.done, [100, 500, 1000]], ['days', 'all', days.filter((d) => Object.keys(this.s.days[d] || {}).length).length, [7, 60, 365]], ['back', 'all', back, [1, 5, 15]], ['wholes', 'all', book.topics.reduce((a, p) => a + total(whole(p.id)), 0), [10, 100, 400]]];
       return list.map(([key, group, have, steps]) => ({ ...M(key, have, steps), group }));
     });

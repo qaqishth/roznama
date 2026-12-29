@@ -4,9 +4,9 @@
 //                 its value for a day lives in days[date][taskId]; -1 means X.
 // One-off task:   runs = [{ from, to, end: null|done|x|back }], the spans it sat on "today".
 // Every topic is worth the same share of the day; inside it, the day's tasks share equally.
-import { plus, range, toDate, lastOfMonth, weekday, iso } from './dates.js?v=9915d9d6a4';
+import { plus, range, toDate, lastOfMonth, weekday, iso } from './dates.js?v=331f0cd1fa';
 
-export const BONUS = 5; // points a day gets when extra money was put aside; not putting any never costs a point
+export const BONUS = 5; // points a day gets for work nobody asked for
 /** the bill date a day belongs to: shown from 3 days before, until the next one comes up */
 export function billDue(t, day, lead = 3) {
   const d = toDate(plus(day, lead)), make = (y, m) => { const last = new Date(y, m + 1, 0).getDate(); return iso(new Date(y, m, Math.min(t.dom, last), 12)); };
@@ -37,7 +37,7 @@ export class Book {
   constructor({ topics, tasks, days }, now, limitOf = () => null) {
     this.limitOf = limitOf;
     this.topics = [...topics].sort((a, b) => a.order - b.order);
-    this.tasks = [...tasks].sort((a, b) => a.order - b.order);
+    this.tasks = tasks.filter((t) => !t.bonus).sort((a, b) => a.order - b.order);
     this.days = days; this.now = now; this.memo = new Map();
     this.off = Object.fromEntries(this.topics.filter((p) => p.off?.length).map((p) => [p.id, p.off]));
   }
@@ -63,11 +63,10 @@ export class Book {
       if (!plan) return null;
       if (t.flex) plan = { ...plan, target: this.limitOf(t.flex, day) }; // a target worked out for each day
       const raw = this.days[day]?.[t.id], value = raw || 0, x = value < 0;
-      if (t.bonus) return { plan, value: Math.max(0, value), x: false, out: true, bonus: true, done: value > 0 ? 1 : 0 };
       if (t.reach) { const target = this.limitOf(t.reach, day); return { plan: { ...plan, unit: t.unit, target, auto: true }, value: Math.max(0, value), x, out: false, done: value <= 0 ? 0 : target ? Math.min(1, value / target) : 1 }; }
       if (t.limit) { // staying under a limit: full marks inside it, fading to nothing at one and a half times
-        const target = this.limitOf(t.limit, day), logged = raw != null && !x;
-        return { plan: { ...plan, unit: t.unit, target, limit: true }, value, logged, x, out: false, over: logged && target != null && value > target, done: !logged ? 0 : target == null || value <= target ? 1 : target <= 0 ? 0 : Math.max(0, 1 - (value - target) / (target * 0.5)) };
+        const target = this.limitOf(t.limit, day), logged = raw != null && !x, room = target == null ? null : target + (t.limit === 'spend' ? this.limitOf('spare', day) || 0 : 0); // money left over from earlier days covers a dearer one
+        return { plan: { ...plan, unit: t.unit, target, limit: true }, value, logged, x, out: false, over: logged && target != null && value > room + 1e-6, done: !logged ? 0 : target == null || value <= room + 1e-6 ? 1 : target <= 0 ? 0 : Math.max(0, 1 - (value - room) / (target * 0.5)) };
       }
       return { plan, value, x, out: false, done: value <= 0 ? 0 : plan.unit && plan.target ? Math.min(1, (value + (t.flex === 'shift' ? this.limitOf('kept', day) || 0 : 0)) / plan.target) : 1 };
     }
@@ -92,7 +91,7 @@ export class Book {
     return this.memo.get(key);
   }
   freeWork(day) { return this.tasks.some((t) => this.freeOn(t.topic, day) && this.at(t, day)?.done > 0); }
-  bonusOn(day) { return this.tasks.some((t) => { if (!t.bonus && !t.saving) return false; const a = this.at(t, day); return !!a && a.done > 0; }); }
+  bonusOn(day) { return this.tasks.some((t) => { if (!t.saving) return false; const a = this.at(t, day); return !!a && a.done > 0; }); }
   /** still to do that day and worth points */
   open(t, day) { const a = this.at(t, day); return !!a && !a.x && !a.out && a.done < 1; }
   topicPct(p, day) { if (p.from > day) return null; const s = this.topicOn(p, day); return s.idle || (p.later && !s.tasks) || (!s.share && this.freeOn(p.id, day)) ? null : s.share * 100; }
