@@ -1,14 +1,14 @@
 // The three dialogs: task, topic, and adding a whole list from text.
-import { clockText, dec, t, cash, dLong, dMonth, dShort, local, num } from './i18n.js?v=3953c65c61';
-import { plus, range, toDate, weekday } from './dates.js?v=3953c65c61';
-import { $, badge, bloom, esc, WEEK_TINT, icon, ICONS, iconButton, heatKey, ring, tip, toast, tintOf, TINTS, tone, hue } from './ui.js?v=3953c65c61';
-import { sample, world } from './world.js?v=3953c65c61';
-import { CATEGORIES } from './core.js?v=3953c65c61';
-import { NUTRIENTS, CM, healthPlan, LOWEST, lowestWeight } from './life.js?v=3953c65c61';
-import { newId } from './store.js?v=3953c65c61';
-import { band, isFinished, isLive, lastRun, planToday, reschedule, scheduleOn, sendBack } from './score.js?v=3953c65c61';
-import { norm, parseBulk } from './bulk.js?v=3953c65c61';
-import { describe } from './views/topics.js?v=3953c65c61';
+import { clockText, dec, t, cash, dLong, dMonth, dShort, local, num } from './i18n.js?v=f0c34d5da7';
+import { plus, range, toDate, weekday } from './dates.js?v=f0c34d5da7';
+import { $, badge, bloom, esc, WEEK_TINT, icon, ICONS, iconButton, heatKey, ring, tip, toast, tintOf, TINTS, tone, hue } from './ui.js?v=f0c34d5da7';
+import { sample, world } from './world.js?v=f0c34d5da7';
+import { CATEGORIES } from './core.js?v=f0c34d5da7';
+import { NUTRIENTS, CM, healthPlan, LOWEST, lowestWeight } from './life.js?v=f0c34d5da7';
+import { newId } from './store.js?v=f0c34d5da7';
+import { band, isFinished, isLive, lastRun, planToday, reschedule, scheduleOn, sendBack } from './score.js?v=f0c34d5da7';
+import { norm, parseBulk } from './bulk.js?v=f0c34d5da7';
+import { describe } from './views/topics.js?v=f0c34d5da7';
 
 let opener;
 export function openDialog(html, label) {
