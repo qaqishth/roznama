@@ -1,8 +1,8 @@
 // Calculations behind the built-in topics: calories and weight, salary and spending, books, goals, medals.
 // No DOM here. Health figures are estimates (Mifflin-St Jeor, 7700 kcal per kg), kept inside safe limits.
-import { iso, plus, range, toDate, weekday, weekStart } from './dates.js?v=496238f9bd';
-import { mean } from './score.js?v=496238f9bd';
-import { PRAYERS } from './core.js?v=496238f9bd';
+import { iso, plus, range, toDate, weekday, weekStart } from './dates.js?v=7db34c14c3';
+import { mean } from './score.js?v=7db34c14c3';
+import { PRAYERS } from './core.js?v=7db34c14c3';
 
 const KCAL_PER_KG = 7700, ACTIVITY = { low: 1.2, mid: 1.375, high: 1.55 };
 /** centimetres lost for each kilo, roughly */
@@ -11,6 +11,8 @@ export const CM = { waist: 0.9, belly: 1.05, hips: 0.9, chest: 0.7, thigh: 0.53,
 const REAL = 0.85;
 /** the average a month needs before any of its savings can be spent on the list */
 export const REWARD = 90;
+/** what a meal can also say, all of it optional: grams, and milligrams of sodium */
+export const NUTRIENTS = ['fat', 'sat', 'carbs', 'sugar', 'fiber', 'sodium'];
 /** nobody works more hours than this in a day */
 export const DAYMAX = 14;
 export const LOWEST = { f: 1200, m: 1500 };       // daily calories the plan never goes under
@@ -55,6 +57,8 @@ export class Life {
 
   /* ---- meals: saved once, picked by one press, most used first ---- */
   meals() { const n = {}; for (const e of Object.values(this.s.foods)) n[e.meal] = (n[e.meal] || 0) + 1; return Object.values(this.s.meals).map((m) => ({ ...m, uses: n[m.id] || 0 })).sort((a, b) => b.uses - a.uses || b.order - a.order); }
+  /** the optional values of a day's food; what was logged before a meal had them reads them from the meal itself */
+  nutrients(day) { const out = {}; for (const e of this.eaten(day)) for (const k of NUTRIENTS) { const v = e[k] ?? this.s.meals[e.meal]?.[k]; if (v != null) out[k] = Math.round(((out[k] || 0) + v) * 10) / 10; } return out; }
   eaten(day) { return Object.values(this.s.foods).filter((e) => e.day === day).sort((a, b) => a.order - b.order); }
   /** is the day's food good? ok | protein | near | over | little | none, and the colour that says it */
   verdict(day) {

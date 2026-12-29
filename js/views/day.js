@@ -1,9 +1,9 @@
-import { clockText, t, lang, cash, dFull, dLong, dShort, local, num } from '../i18n.js?v=496238f9bd';
-import { toDate, plus, range, weekday, weekStart } from '../dates.js?v=496238f9bd';
-import { band, BONUS } from '../score.js?v=496238f9bd';
-import { badge, bloom, esc, WEEK_TINT, icon, iconButton, hue, tip, tone } from '../ui.js?v=496238f9bd';
-import { living, sample, world } from '../world.js?v=496238f9bd';
-import { lineOf } from '../lines.js?v=496238f9bd';
+import { clockText, t, lang, cash, dFull, dLong, dShort, local, num } from '../i18n.js?v=7db34c14c3';
+import { toDate, plus, range, weekday, weekStart } from '../dates.js?v=7db34c14c3';
+import { band, BONUS } from '../score.js?v=7db34c14c3';
+import { badge, bloom, esc, WEEK_TINT, icon, iconButton, hue, tip, tone } from '../ui.js?v=7db34c14c3';
+import { living, sample, world } from '../world.js?v=7db34c14c3';
+import { lineOf } from '../lines.js?v=7db34c14c3';
 
 export const startCard = () => `<section class="start">${badge('leaf', 60, 'huge')}<h2>${t.startTitle}</h2><p>${t.startText}</p><div class="actions"><button type="button" class="main" data-do="new-topic">${t.addTopic}</button><button type="button" class="line" data-do="bulk">${t.startMany}</button></div></section>`;
 
@@ -80,9 +80,10 @@ function tile(book, life, task, day) {
   const a = book.at(task, day), id = esc(task.id), name = esc(task.title);
   if (task.id === 'water' && a.plan?.unit) return glass(task, a, id, name);
   if (task.topic === 'vits' && task.type === 'rep' && !a.plan?.unit) return capsule(task, a, id, name);
-  const state = a.x || (a.at != null && a.done <= 0) ? 'x' : a.done >= 1 ? 'done' : a.over ? 'over' : 'open';
+  const eating = task.limit === 'calories' && a.logged && !a.over && a.plan.target > 0 && a.value < a.plan.target; // calories colour their card only as far as they really are
+  const state = a.x || (a.at != null && a.done <= 0) ? 'x' : a.done >= 1 && !eating ? 'done' : a.over ? 'over' : 'open';
   const square = (task.topic === 'pray' || task.topic === 'sleep') && task.type === 'rep' && !a.plan?.unit;
-  const counted = !!a.plan?.unit && !a.plan.auto && !a.plan.limit && !a.x, shift = task.flex === 'shift' && !a.free && a.plan?.target > 0 && !a.x, part = state === 'done' ? 100 : shift ? 0 : a.plan?.limit ? (a.over ? 100 : 0) : Math.round(a.done * 100), used = a.plan?.limit && a.logged && a.plan.target ? Math.min(100, Math.round((a.value / a.plan.target) * 100)) : null;
+  const counted = !!a.plan?.unit && !a.plan.auto && !a.plan.limit && !a.x, shift = task.flex === 'shift' && !a.free && a.plan?.target > 0 && !a.x, part = state === 'done' ? 100 : eating ? Math.round((a.value / a.plan.target) * 100) : shift ? 0 : a.plan?.limit ? (a.over ? 100 : 0) : Math.round(a.done * 100), used = a.plan?.limit && !eating && a.logged && a.plan.target ? Math.min(100, Math.round((a.value / a.plan.target) * 100)) : null;
   return `<li class="tile is-${state} ${a.bonus ? 'is-bonus' : a.bill ? 'is-bill' : counted || (task.limit === 'spend' && a.plan?.target != null && !a.x) ? `is-count${task.limit === 'spend' || task.flex === 'project' || task.flex === 'shift' ? ' is-long' : ''}` : square ? `is-square${task.clock ? ' is-clock' : ''}` : ''}" data-band="${a.over ? 'w' : band(part)}"><i class="fill" data-glide="fill-${id}" data-g="${part}" style="--g:${part}"></i>
     <button type="button" class="face" id="c-${id}" data-do="tap" data-id="${id}" aria-pressed="${state === 'done'}" aria-label="${name}: ${t.state[state === 'over' ? 'x' : state]}" title="${esc(local(task.note) || t.tapDone)}"></button>
     ${mark(task, a)}${task.id === 'pages' ? `<svg class="open-book" viewBox="0 0 44 32" aria-hidden="true"><path class="cv" d="M2 6c8-3 15-2 20 2 5-4 12-5 20-2v22c-8-3-15-2-20 2-5-4-12-5-20-2Z"/><path class="pg" d="M22 8c-5-4-11-4.500-17-2.500v18.500c6-2 12-1.500 17 2.500 5-4 11-4.500 17-2.500V5.500C33 3.500 27 4 22 8Z"/><path class="flip" d="M22 8c5-4 11-4.500 17-2.500v18.500c-6-2-12-1.500-17 2.500Z"/><path class="mid" d="M22 8v18.500"/></svg>` : ''}<div class="txt"><b>${name}</b><small>${sub(task, a, book, life, day)}</small>${task.whole || ''}${shift ? hourBar(a) : ''}${task.why ? `<span class="why">${task.why}</span>` : ''}${task.limit === 'spend' && a.over && !task.spare ? `<span class="why">${t.overBy(cash(a.value - a.plan.target))}</span>` : ''}</div>
