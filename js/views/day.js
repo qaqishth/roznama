@@ -1,24 +1,24 @@
-import { cupsBy } from '../life.js?v=c83eecbd39';
-import { clockText, t, lang, cash, dFull, dLong, dShort, local, num } from '../i18n.js?v=c83eecbd39';
-import { toDate, plus, range, weekday, weekStart } from '../dates.js?v=c83eecbd39';
-import { band, BONUS } from '../score.js?v=c83eecbd39';
-import { badge, bloom, esc, WEEK_TINT, icon, iconButton, hue, tip, tone } from '../ui.js?v=c83eecbd39';
-import { living, sample, world } from '../world.js?v=c83eecbd39';
-import { lineOf } from '../lines.js?v=c83eecbd39';
+import { cupsBy } from '../life.js?v=901017e37a';
+import { clockText, t, lang, cash, dFull, dLong, dShort, local, num } from '../i18n.js?v=901017e37a';
+import { toDate, plus, range, weekday, weekStart } from '../dates.js?v=901017e37a';
+import { band, BONUS } from '../score.js?v=901017e37a';
+import { badge, bloom, esc, WEEK_TINT, icon, iconButton, hue, tip, tone } from '../ui.js?v=901017e37a';
+import { living, sample, world } from '../world.js?v=901017e37a';
+import { lineOf } from '../lines.js?v=901017e37a';
 
 export const startCard = () => `<section class="start">${badge('leaf', 60, 'huge')}<h2>${t.startTitle}</h2><p>${t.startText}</p><div class="actions"><button type="button" class="main" data-do="new-topic">${t.addTopic}</button><button type="button" class="line" data-do="bulk">${t.startMany}</button></div></section>`;
 
-/* the week as a garland, Friday to Thursday: each day is a flower, waiting days are buds */
+/* the week as a line, Friday to Thursday, that rises and falls with each day's result */
 function garland(book) {
   const from = weekStart(book.now), days = range(from, plus(from, 6)), run = book.greenStreak(), best = Math.max(run, book.records().longest);
-  return `<section class="garland"><header><h2>${t.weekChain}</h2><p>${t.chainOf(run, best)}</p></header><ol>${days.map((d) => { const later = d > book.now, v = later ? null : book.day(d); return `<li data-t="${WEEK_TINT[weekday(d)]}" class="${d === book.now ? 'now' : ''}"><button type="button" ${later ? 'disabled' : `data-do="open" data-day="${d}"`} aria-label="${dLong(d)}${later ? '' : `: ${v ?? 0}%`}" ${tip(`${dLong(d)}${later ? '' : `: ${v ?? 0}%`}`)}>${bloom(v)}<b dir="ltr">${v == null ? '' : `${v}%`}</b></button><span>${t.wdShort[weekday(d)]}</span></li>`; }).join('')}</ol></section>`;
+  const y = (v) => 20 + (100 - v) * 0.26, rtl = document.documentElement.dir !== 'ltr', pts = days.map((d, i) => [rtl ? 700 - (i * 100 + 50) : i * 100 + 50, d > book.now ? null : book.day(d)]).filter(([, v]) => v != null).map(([x, v]) => `${x} ${y(v).toFixed(1)}`);
+  return `<section class="garland"><header><h2>${t.weekChain}</h2><p>${t.chainOf(run, best)}</p></header><div class="wk-line"><svg viewBox="0 0 700 52" preserveAspectRatio="none" aria-hidden="true"><path class="base" d="M0 46H700"/>${pts.length > 1 ? `<path class="area" d="M${pts.join('L')}L${pts.at(-1).split(' ')[0]} 46L${pts[0].split(' ')[0]} 46Z"/><path class="go" d="M${pts.join('L')}"/>` : ''}</svg><ol>${days.map((d) => { const later = d > book.now, v = later ? null : book.day(d); return `<li class="${d === book.now ? 'now' : ''}"><button type="button" style="--y:${y(v ?? 0).toFixed(1)}px" ${later ? 'disabled' : `data-do="open" data-day="${d}"`} aria-label="${dLong(d)}${later ? '' : `: ${v ?? 0}%`}" ${tip(`${dLong(d)}${later ? '' : `: ${v ?? 0}%`}`)}><i class="${v == null ? 'wait' : ''}"></i><b dir="ltr">${v == null ? '' : `${v}%`}</b></button><span>${t.wdShort[weekday(d)]}</span></li>`; }).join('')}</ol></div></section>`;
 }
-/* one useful line for this hour, and yesterday's score once it is within reach */
 function nudge(book, life) {
-  const c = life.coach(book); if (!c) return ''; const p = book.day(book.now) ?? 0, y = book.day(plus(book.now, -1)), v = c.topic ? book.topicOn(c.topic, book.now).share * 100 : 100;
+  const c = life.coach(book); if (!c) return `<section class="nudge">${phrase(life, book.now)}</section>`; const p = book.day(book.now) ?? 0, y = book.day(plus(book.now, -1)), v = c.topic ? book.topicOn(c.topic, book.now).share * 100 : 100;
   const text = { all: () => t.co.all, bills: () => t.co.bills(cash(c.sum)), bed: () => t.co.bed, close: () => t.co.close(c.names.join(t.andWord), c.topic.name, c.ok, c.n), start: () => t.co.start, drink: () => t.co.drink, water: () => t.co.water(c.n, c.goal, c.more, c.due), walk: () => (c.steps ? t.co.steps(num(c.left), c.min) : t.co.walk(c.min)), pages: () => t.co.pages(num(c.left), c.min), next: () => t.co.next(c.name), pray: () => t.co.pray(c.name), rest: () => t.co.rest }[c.key]();
   const line = `${badge(c.topic?.icon || 'star', c.topic ? Math.max(v, 30) : 100)}<b>${esc(text)}</b>`;
-  return `<section class="nudge"><h2>${t.nearest}</h2>${c.topic ? `<a ${hue(c.topic)} href="#panel-${esc(c.topic.id)}" data-do="jump" data-id="${esc(c.topic.id)}">${line}</a>` : `<p>${line}</p>`}${y && p > y ? `<p class="second">${t.beatDone(p - y)}</p>` : y && y - p > 0 && y - p <= 12 ? `<p class="second">${t.beatGo(y - p)}</p>` : ''}</section>`;
+  return `<section class="nudge">${phrase(life, book.now)}<h2>${t.nearest}</h2>${c.topic ? `<a ${hue(c.topic)} href="#panel-${esc(c.topic.id)}" data-do="jump" data-id="${esc(c.topic.id)}">${line}</a>` : `<p>${line}</p>`}${y && p > y ? `<p class="second">${t.beatDone(p - y)}</p>` : y && y - p > 0 && y - p <= 12 ? `<p class="second">${t.beatGo(y - p)}</p>` : ''}</section>`;
 }
 /* three quiet hours: what the end of the month looks like if today goes on */
 function ahead(life) {
@@ -100,7 +100,7 @@ export function tick() {
   document.getElementById('left-now').textContent = `${two(d.getHours())}:${two(d.getMinutes())}`;
 }
 /* the sentence of the day, with a pencil to write your own instead */
-const phrase = (life, day) => { const own = life.s.prefs?.lines || {}; return `<section class="phrase"><p dir="auto">${esc(lineOf(day, lang, own))}</p>${day === life.now ? iconButton('edit', t.lineEdit, 'id="line-edit" data-do="line"') : ''}</section>`; };
+const phrase = (life, day) => { const own = life.s.prefs?.lines || {}; return `<div class="phrase"><p dir="auto">${esc(lineOf(day, lang, own))}</p>${day === life.now ? iconButton('edit', t.lineEdit, 'id="line-edit" data-do="line"') : ''}</div>`; };
 function waiting(book) {
   const list = book.topics.flatMap((p) => book.of(p.id).filter((x) => book.waiting(x)).map((x) => [p, x]));
   return `<aside class="waiting" data-drop="waiting"><h2>${t.waitingN(list.length)}</h2>${list.length ? `<ul>${list.map(([p, x]) => `<li><span class="grip" data-grip="${esc(x.id)}" title="${t.drag}">${icon('grip')}</span><button type="button" class="name" id="w-${esc(x.id)}" data-do="edit-task" data-id="${esc(x.id)}"><b>${esc(x.title)}</b><small>${esc(p.name)}</small></button>${iconButton('plus', `${t.toToday}: ${x.title}`, `id="g-${esc(x.id)}" data-do="to-today" data-id="${esc(x.id)}"`, 'round')}</li>`).join('')}</ul>` : `<p>${t.nothingWaiting}</p>`}</aside>`;
@@ -109,7 +109,7 @@ export function dayView(book, life, day, preview) {
   const isNow = day === book.now, p = preview ?? book.day(day) ?? 0, topics = book.active(day), load = preview == null ? living(book, day) : sample(preview), alive = load.items.length + load.big.length;
   const left = book.tasks.filter((x) => book.open(x, day)).length, did = book.tally(day).done, empty = topics.filter((x) => !x.later && !book.freeOn(x.id, day) && !book.topicOn(x, day).tasks).length;
   const wait = isNow && life.base > day, quiet = !wait && isNow && preview == null && life.idle(), msg = wait && preview == null ? t.soonMsg : p === 100 ? t.allDone : preview == null && isNow && empty ? t.emptyTopics(empty) : !alive ? t.landBare : isNow && preview == null && left ? (did ? t.didOf(did, did + left) : t.dayStart(left)) : t.landNow(p);
-  const head = (isNow ? DAYBAR(book.tasks.some((x) => x.id === 'bed' && book.at(x, day) && !(book.at(x, day).done >= 1 || book.at(x, day).at != null))) : '') + phrase(life, day) + world(p, load, `<div class="when"><div class="day-row"><h1>${t.wd[toDate(day).getDay()]}</h1><div class="days">${iconButton('prev', t.prevDay, 'id="d-prev" data-do="day" data-by="-1"')}${isNow ? '' : `${iconButton('next', t.nextDay, 'id="d-next" data-do="day" data-by="1"')}<button type="button" id="d-now" data-do="go" data-to="today">${t.backToday}</button>`}</div></div><p>${dFull(day)}</p><p class="msg">${msg}</p></div><div class="score" dir="ltr" data-n="${p}" aria-label="${t.dayScore} ${p}%">${p}<small>%</small></div>`);
+  const head = (isNow ? DAYBAR(book.tasks.some((x) => x.id === 'bed' && book.at(x, day) && !(book.at(x, day).done >= 1 || book.at(x, day).at != null))) : '') + (isNow && !wait && book.topics.length ? '' : phrase(life, day)) + world(p, load, `<div class="when"><div class="day-row"><h1>${t.wd[toDate(day).getDay()]}</h1><div class="days">${iconButton('prev', t.prevDay, 'id="d-prev" data-do="day" data-by="-1"')}${isNow ? '' : `${iconButton('next', t.nextDay, 'id="d-next" data-do="day" data-by="1"')}<button type="button" id="d-now" data-do="go" data-to="today">${t.backToday}</button>`}</div></div><p>${dFull(day)}</p><p class="msg">${msg}</p></div><div class="score" dir="ltr" data-n="${p}" aria-label="${t.dayScore} ${p}%">${p}<small>%</small></div>`);
   if (!book.topics.length) return head + startCard();
   if (wait) return head + soon(book, life);
   /* bills paid together show as one card with their total */
