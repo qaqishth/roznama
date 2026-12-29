@@ -1,6 +1,6 @@
 // Moves a one-off task between "waiting" and "today" with mouse, pen or finger.
-import { $ } from './ui.js?v=86f7301344';
-import { t } from './i18n.js?v=86f7301344';
+import { $ } from './ui.js?v=c0e6c41904';
+import { t } from './i18n.js?v=c0e6c41904';
 export function enableDrag(root, { find, isToday, drop, onEnd }) {
   let d = null;
   const over = () => { const e = document.elementFromPoint(d.x, d.y); return !!e && (!!e.closest('#dropzone') || e.closest('[data-drop]')?.dataset.drop === d.to); };

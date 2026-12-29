@@ -1,19 +1,19 @@
-import { guess } from '../icons.js?v=86f7301344';
-import { cupsBy } from '../life.js?v=86f7301344';
-import { clockText, t, lang, cash, dFull, dLong, dShort, local, num } from '../i18n.js?v=86f7301344';
-import { toDate, plus, range, weekday, weekStart } from '../dates.js?v=86f7301344';
-import { band, BONUS } from '../score.js?v=86f7301344';
-import { badge, bloom, esc, WEEK_TINT, icon, iconButton, hue, tip, tone } from '../ui.js?v=86f7301344';
-import { living, sample, world } from '../world.js?v=86f7301344';
-import { lineOf } from '../lines.js?v=86f7301344';
+import { guess } from '../icons.js?v=c0e6c41904';
+import { cupsBy } from '../life.js?v=c0e6c41904';
+import { clockText, t, lang, cash, dFull, dLong, dShort, local, num } from '../i18n.js?v=c0e6c41904';
+import { toDate, plus, range, weekday, weekStart } from '../dates.js?v=c0e6c41904';
+import { band, BONUS } from '../score.js?v=c0e6c41904';
+import { badge, bloom, esc, WEEK_TINT, icon, iconButton, hue, tip, tone } from '../ui.js?v=c0e6c41904';
+import { living, sample, world } from '../world.js?v=c0e6c41904';
+import { lineOf } from '../lines.js?v=c0e6c41904';
 
 export const startCard = () => `<section class="start">${badge('leaf', 60, 'huge')}<h2>${t.startTitle}</h2><p>${t.startText}</p><div class="actions"><button type="button" class="main" data-do="new-topic">${t.addTopic}</button><button type="button" class="line" data-do="bulk">${t.startMany}</button></div></section>`;
 
 /* the week as a line, Friday to Thursday, that rises and falls with each day's result */
 function garland(book) {
   const from = weekStart(book.now), days = range(from, plus(from, 6)), run = book.greenStreak(), best = Math.max(run, book.records().longest);
-  const y = (v) => 20 + (100 - v) * 0.26, rtl = document.documentElement.dir !== 'ltr', pts = days.map((d, i) => [rtl ? 700 - (i * 100 + 50) : i * 100 + 50, d > book.now ? null : book.day(d)]).filter(([, v]) => v != null).map(([x, v]) => `${x} ${y(v).toFixed(1)}`);
-  return `<section class="garland"><header><h2>${t.weekChain}</h2><p>${t.chainOf(run, best)}</p></header><div class="wk-line"><svg viewBox="0 0 700 52" preserveAspectRatio="none" aria-hidden="true"><path class="base" d="M0 46H700"/>${pts.length > 1 ? `<path class="area" d="M${pts.join('L')}L${pts.at(-1).split(' ')[0]} 46L${pts[0].split(' ')[0]} 46Z"/><path class="go" d="M${pts.join('L')}"/>` : ''}</svg><ol>${days.map((d) => { const later = d > book.now, v = later ? null : book.day(d); return `<li class="${d === book.now ? 'now' : ''}"><button type="button" style="--y:${y(v ?? 0).toFixed(1)}px" ${later ? 'disabled' : `data-do="open" data-day="${d}"`} aria-label="${dLong(d)}${later ? '' : `: ${v ?? 0}%`}" ${tip(`${dLong(d)}${later ? '' : `: ${v ?? 0}%`}`)}><i class="${v == null ? 'wait' : ''}"></i><b dir="ltr">${v == null ? '' : `${v}%`}</b></button><span>${t.wdShort[weekday(d)]}</span></li>`; }).join('')}</ol></div></section>`;
+  const top = Math.max(40, ...days.filter((d) => d <= book.now).map((d) => book.day(d) || 0)), y = (v) => 18 + (1 - v / top) * 28, /* the best day of the week touches the top, so the ups and downs can be seen */ rtl = document.documentElement.dir !== 'ltr', pts = days.map((d, i) => [rtl ? 700 - (i * 100 + 50) : i * 100 + 50, d > book.now ? null : book.day(d)]).filter(([, v]) => v != null).map(([x, v]) => [x, +y(v).toFixed(1)]), wave = pts.map(([x, h], i) => { if (!i) return `M${x} ${h}`; const [a, b] = pts[i - 1], m = (a + x) / 2; return `C${m} ${b} ${m} ${h} ${x} ${h}`; }).join(''); // it bends softly and never goes past a day's own value
+  return `<section class="garland"><header><h2>${t.weekChain}</h2><p>${t.chainOf(run, best)}</p></header><div class="wk-line"><svg viewBox="0 0 700 52" preserveAspectRatio="none" aria-hidden="true"><path class="base" d="M50 46H650"/>${pts.length > 1 ? `<path class="area" d="${wave}L${pts.at(-1)[0]} 46L${pts[0][0]} 46Z"/><path class="go" d="${wave}"/>` : ''}</svg><ol>${days.map((d) => { const later = d > book.now, v = later ? null : book.day(d); return `<li class="${d === book.now ? 'now' : ''}"><button type="button" style="--y:${y(v ?? 0).toFixed(1)}px" ${later ? 'disabled' : `data-do="open" data-day="${d}"`} aria-label="${dLong(d)}${later ? '' : `: ${v ?? 0}%`}" ${tip(`${dLong(d)}${later ? '' : `: ${v ?? 0}%`}`)}><i class="${v == null ? 'wait' : ''}"></i><b dir="ltr">${v == null ? '' : `${v}%`}</b></button><span>${t.wdShort[weekday(d)]}</span></li>`; }).join('')}</ol></div></section>`;
 }
 function nudge(book, life) {
   const c = life.coach(book); if (!c) return `<section class="nudge">${phrase(life, book.now)}</section>`; const p = book.day(book.now) ?? 0, y = book.day(plus(book.now, -1)), v = c.topic ? book.topicOn(c.topic, book.now).share * 100 : 100;
