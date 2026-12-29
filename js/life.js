@@ -1,8 +1,8 @@
 // Calculations behind the built-in topics: calories and weight, salary and spending, books, goals, medals.
 // No DOM here. Health figures are estimates (Mifflin-St Jeor, 7700 kcal per kg), kept inside safe limits.
-import { iso, plus, range, toDate, weekday, weekStart } from './dates.js?v=7db34c14c3';
-import { mean } from './score.js?v=7db34c14c3';
-import { PRAYERS } from './core.js?v=7db34c14c3';
+import { iso, plus, range, toDate, weekday, weekStart } from './dates.js?v=fff8661c87';
+import { mean } from './score.js?v=fff8661c87';
+import { PRAYERS } from './core.js?v=fff8661c87';
 
 const KCAL_PER_KG = 7700, ACTIVITY = { low: 1.2, mid: 1.375, high: 1.55 };
 /** centimetres lost for each kilo, roughly */
@@ -13,6 +13,8 @@ const REAL = 0.85;
 export const REWARD = 90;
 /** what a meal can also say, all of it optional: grams, and milligrams of sodium */
 export const NUTRIENTS = ['fat', 'sat', 'carbs', 'sugar', 'fiber', 'sodium'];
+/** the cups that keep the day even: from 8 in the morning to 8 at night */
+export const cupsBy = (goal, hour) => Math.round(goal * Math.min(1, Math.max(0, hour - 8) / 12));
 /** nobody works more hours than this in a day */
 export const DAYMAX = 14;
 export const LOWEST = { f: 1200, m: 1500 };       // daily calories the plan never goes under
@@ -246,7 +248,7 @@ export class Life {
    * One line that fits this hour: only what can be done now, in the order it matters. A topic is only called nearly
    * complete when it has several tasks, some are done, and the time of every remaining one has come.
    */
-  coach(book, hour = new Date().getHours()) {
+  coach(book, hour = new Date().getHours()) { // the hour also decides where the line on the glass sits
     const day = this.now, winter = [9, 10, 11, 0, 1, 2].includes(toDate(day).getMonth()), from = { wake: 4, fajr: 5, dhuhr: 12, asr: 15, maghrib: winter ? 17 : 20, isha: winter ? 18 : 21, bed: 21, spend: 20, calories: 20, protein: 20, extra: 99 }, until = { wake: 10 };
     const at = (id) => { const x = book.tasks.find((q) => q.id === id), a = x && book.at(x, day); return a ? { x, a, left: !a.x && !a.out && a.done < 1 && a.at == null } : null; }, now = (x) => hour >= (x.at ?? from[x.id] ?? 0) && hour < (x.till ?? until[x.id] ?? 24), rows = book.active(day).map((p) => ({ p, all: book.of(p.id).map((x) => ({ x, a: book.at(x, day) })).filter((q) => q.a && !q.a.out) })), open = rows.flatMap((r) => r.all.filter((q) => !q.a.x && q.a.done < 1 && q.a.at == null).map((q) => ({ ...q, p: r.p }))), done = rows.reduce((n, r) => n + r.all.filter((q) => q.a.done >= 1).length, 0);
     if (!rows.some((r) => r.all.length)) return null; if (!open.length) return { key: 'all' };
@@ -255,7 +257,7 @@ export class Life {
     const close = rows.map((r) => ({ p: r.p, left: r.all.filter((q) => !q.a.x && q.a.done < 1 && q.a.at == null), n: r.all.length, ok: r.all.filter((q) => q.a.done >= 1).length })).filter((r) => r.n >= 3 && r.ok >= r.n / 2 && r.left.length && r.left.length <= 2 && r.ok + r.left.length === r.n && r.left.every((q) => now(q.x))).sort((a, b) => a.left.length - b.left.length)[0];
     if (close) return { key: 'close', topic: close.p, names: close.left.map((q) => q.x.title), ok: close.ok, n: close.n };
     if (!done && hour < 12) return { key: 'start', topic: rows[0].p };
-    const water = at('water'), goal = water?.a.plan?.target; if (water?.left && goal) { const due = Math.round((goal * Math.min(1, Math.max(0, hour - 8) / 12))), n = Math.max(0, water.a.value); if (due - n >= 2 && hour < 20) return { key: due - n > 3 ? 'drink' : 'water', topic: book.topics.find((p) => p.id === water.x.topic), n, goal, more: Math.min(2, goal - n) }; }
+    const water = at('water'), goal = water?.a.plan?.target; if (water?.left && goal) { const due = cupsBy(goal, hour), n = Math.max(0, water.a.value); if (due - n >= 2 && hour < 20) return { key: due - n > 3 ? 'drink' : 'water', topic: book.topics.find((p) => p.id === water.x.topic), n, goal, due, more: Math.min(2, goal - n) }; }
     const walk = at('walk'); if (walk?.left && hour >= 15 && walk.a.plan?.target) { const left = walk.a.plan.target - Math.max(0, walk.a.value), min = this.minutes('walk', left); if (min <= 45) return { key: 'walk', topic: book.topics.find((p) => p.id === walk.x.topic), left, min, steps: min !== left }; }
     const pages = at('pages'); if (pages?.left && pages.a.plan?.target && hour >= 17) { const left = pages.a.plan.target - Math.max(0, pages.a.value); return { key: 'pages', topic: book.topics.find((p) => p.id === pages.x.topic), left, min: Math.max(5, Math.round((left * 1.5) / 5) * 5) }; }
     const soft = open.filter((q) => now(q.x) && !q.a.plan?.auto && !q.a.plan?.limit && !q.a.bill), prayer = { fajr: 7, dhuhr: from.asr, asr: from.maghrib, maghrib: from.isha, isha: 24 }, fits = soft.filter((q) => prayer[q.x.id] == null || hour < prayer[q.x.id]), next = fits.find((q) => prayer[q.x.id]) || fits.find((q) => q.a.done > 0) || fits[0]; if (next) return { key: !done ? 'start' : prayer[next.x.id] ? 'pray' : 'next', topic: next.p, name: next.x.title };

@@ -1,9 +1,10 @@
-import { clockText, t, lang, cash, dFull, dLong, dShort, local, num } from '../i18n.js?v=7db34c14c3';
-import { toDate, plus, range, weekday, weekStart } from '../dates.js?v=7db34c14c3';
-import { band, BONUS } from '../score.js?v=7db34c14c3';
-import { badge, bloom, esc, WEEK_TINT, icon, iconButton, hue, tip, tone } from '../ui.js?v=7db34c14c3';
-import { living, sample, world } from '../world.js?v=7db34c14c3';
-import { lineOf } from '../lines.js?v=7db34c14c3';
+import { cupsBy } from '../life.js?v=fff8661c87';
+import { clockText, t, lang, cash, dFull, dLong, dShort, local, num } from '../i18n.js?v=fff8661c87';
+import { toDate, plus, range, weekday, weekStart } from '../dates.js?v=fff8661c87';
+import { band, BONUS } from '../score.js?v=fff8661c87';
+import { badge, bloom, esc, WEEK_TINT, icon, iconButton, hue, tip, tone } from '../ui.js?v=fff8661c87';
+import { living, sample, world } from '../world.js?v=fff8661c87';
+import { lineOf } from '../lines.js?v=fff8661c87';
 
 export const startCard = () => `<section class="start">${badge('leaf', 60, 'huge')}<h2>${t.startTitle}</h2><p>${t.startText}</p><div class="actions"><button type="button" class="main" data-do="new-topic">${t.addTopic}</button><button type="button" class="line" data-do="bulk">${t.startMany}</button></div></section>`;
 
@@ -15,7 +16,7 @@ function garland(book) {
 /* one useful line for this hour, and yesterday's score once it is within reach */
 function nudge(book, life) {
   const c = life.coach(book); if (!c) return ''; const p = book.day(book.now) ?? 0, y = book.day(plus(book.now, -1)), v = c.topic ? book.topicOn(c.topic, book.now).share * 100 : 100;
-  const text = { all: () => t.co.all, bills: () => t.co.bills(cash(c.sum)), bed: () => t.co.bed, close: () => t.co.close(c.names.join(t.andWord), c.topic.name, c.ok, c.n), start: () => t.co.start, drink: () => t.co.drink, water: () => t.co.water(c.n, c.goal, c.more), walk: () => (c.steps ? t.co.steps(num(c.left), c.min) : t.co.walk(c.min)), pages: () => t.co.pages(num(c.left), c.min), next: () => t.co.next(c.name), pray: () => t.co.pray(c.name), rest: () => t.co.rest }[c.key]();
+  const text = { all: () => t.co.all, bills: () => t.co.bills(cash(c.sum)), bed: () => t.co.bed, close: () => t.co.close(c.names.join(t.andWord), c.topic.name, c.ok, c.n), start: () => t.co.start, drink: () => t.co.drink, water: () => t.co.water(c.n, c.goal, c.more, c.due), walk: () => (c.steps ? t.co.steps(num(c.left), c.min) : t.co.walk(c.min)), pages: () => t.co.pages(num(c.left), c.min), next: () => t.co.next(c.name), pray: () => t.co.pray(c.name), rest: () => t.co.rest }[c.key]();
   const line = `${badge(c.topic?.icon || 'star', c.topic ? Math.max(v, 30) : 100)}<b>${esc(text)}</b>`;
   return `<section class="nudge"><h2>${t.nearest}</h2>${c.topic ? `<a ${hue(c.topic)} href="#panel-${esc(c.topic.id)}" data-do="jump" data-id="${esc(c.topic.id)}">${line}</a>` : `<p>${line}</p>`}${y && p > y ? `<p class="second">${t.beatDone(p - y)}</p>` : y && y - p > 0 && y - p <= 12 ? `<p class="second">${t.beatGo(y - p)}</p>` : ''}</section>`;
 }
@@ -49,11 +50,11 @@ function sub(task, a, book, life, day) {
 const MARK = { bed: 'moon', wake: 'dawn', fajr: 'dawn', dhuhr: 'sun', asr: 'haze', maghrib: 'dusk', isha: 'moon', baqara: 'book', calories: 'fire', protein: 'egg', train: 'lift', walk: 'shoe', spend: 'coin', extra: 'heart' };
 const mark = (task, a) => { const k = a.bill ? 'bill' : MARK[task.id]; return k ? `<span class="glyph">${icon(k)}</span>` : ''; };
 /* water: a glass that takes one more cup with every press */
-function glass(task, a, id, name) {
-  const goal = a.plan.target || 10, n = Math.max(0, a.value), p = Math.min(100, (n / goal) * 100);
+function glass(task, a, id, name, isNow) {
+  const goal = a.plan.target || 10, n = Math.max(0, a.value), p = Math.min(100, (n / goal) * 100), due = isNow && !a.x && a.done < 1 ? cupsBy(goal, new Date().getHours()) : 0, y = (74 - 62 * Math.min(1, due / goal)).toFixed(1); // a dashed line on the glass: where the water should be by now
   return `<li class="tile water ${a.x ? 'is-x' : a.done >= 1 ? 'is-full' : ''}" data-t="w"><i class="fill" data-glide="fill-${id}" data-g="${a.x ? 0 : p}" style="--g:${a.x ? 0 : p}"></i><button type="button" class="face" id="c-${id}" data-do="cup" data-id="${id}" aria-label="${name}: ${t.of(n, goal)}${t.comma}${t.cupAdd}"></button>
-    <svg class="glass-w" viewBox="0 0 64 76" aria-hidden="true"><defs><clipPath id="gl-${id}"><path d="M8 6h48l-6 62a5 5 0 0 1-5 4H19a5 5 0 0 1-5-4Z"/></clipPath></defs><g clip-path="url(#gl-${id})"><rect class="empty" width="64" height="76"/><g class="water-l" data-glide="cup-${id}" data-g="${p}" style="--g:${p}"><path class="wave w2" d="M-64 6q16-7 32 0t32 0 32 0 32 0 32 0V90H-64Z"/><path class="wave" d="M-64 6q16 7 32 0t32 0 32 0 32 0 32 0V90H-64Z"/></g></g><path class="rim-w" d="M8 6h48l-6 62a5 5 0 0 1-5 4H19a5 5 0 0 1-5-4Z"/>${[0.25, 0.5, 0.75].map((k) => `<path class="tick-w" d="M${(12.5 + (1 - k) * -4).toFixed(1)} ${(70 - 62 * k).toFixed(1)}h5"/>`).join('')}</svg>
-    <div class="txt"><b>${name}</b><small>${a.x ? t.xZero : a.done >= 1 ? t.cupFull : t.cupHint}</small><span class="cups"><b data-n="${n}">${n}</b> / ${goal} <span class="u">${esc(local(a.plan.unit))}</span></span></div>${iconButton('minus', `${t.less}: ${name}`, `id="s-${id}" data-do="step" data-id="${id}" data-by="-1"`, 'less')}${iconButton('more', `${t.details}: ${name}`, `id="n-${id}" data-do="details" data-id="${id}"`, 'dots')}</li>`;
+    <svg class="glass-w" viewBox="0 0 64 76" aria-hidden="true"><defs><clipPath id="gl-${id}"><path d="M8 6h48l-6 62a5 5 0 0 1-5 4H19a5 5 0 0 1-5-4Z"/></clipPath></defs><g clip-path="url(#gl-${id})"><rect class="empty" width="64" height="76"/><g class="water-l" data-glide="cup-${id}" data-g="${p}" style="--g:${p}"><path class="wave w2" d="M-64 6q16-7 32 0t32 0 32 0 32 0 32 0V90H-64Z"/><path class="wave" d="M-64 6q16 7 32 0t32 0 32 0 32 0 32 0V90H-64Z"/></g></g><path class="rim-w" d="M8 6h48l-6 62a5 5 0 0 1-5 4H19a5 5 0 0 1-5-4Z"/>${[0.25, 0.5, 0.75].map((k) => `<path class="tick-w" d="M${(12.5 + (1 - k) * -4).toFixed(1)} ${(70 - 62 * k).toFixed(1)}h5"/>`).join('')}${due ? `<path class="due-w" d="M5 ${y}h54"/>` : ''}</svg>
+    <div class="txt"><b>${name}</b><small>${a.x ? t.xZero : a.done >= 1 ? t.cupFull : t.cupHint}</small><span class="cups"><b data-n="${n}">${n}</b> / ${goal} <span class="u">${esc(local(a.plan.unit))}</span></span>${due ? `<span class="by-now ${n >= due ? 'ok' : ''}"><i></i>${n >= due ? t.cupsOk : t.cupsBy(due)}</span>` : ''}</div>${iconButton('minus', `${t.less}: ${name}`, `id="s-${id}" data-do="step" data-id="${id}" data-by="-1"`, 'less')}${iconButton('more', `${t.details}: ${name}`, `id="n-${id}" data-do="details" data-id="${id}"`, 'dots')}</li>`;
 }
 /* the pages left and the days left for them */
 const pagesWhy = (life, day) => { const r = life.readOn(day); return r ? t.pagesLeft(num(r.left), num(r.days)) : ''; };
@@ -78,7 +79,7 @@ function shift(life, w, task, day) {
 const capsule = (task, a, id, name) => `<li class="tile vit is-${a.x ? 'x' : a.done >= 1 ? 'done' : 'open'}"><i class="fill" style="width:${a.done >= 1 && !a.x ? 100 : 0}%"></i><button type="button" class="face" id="c-${id}" data-do="tap" data-id="${id}" aria-pressed="${a.done >= 1 && !a.x}" aria-label="${name}: ${t.state[a.x ? 'x' : a.done >= 1 ? 'done' : 'open']}"></button>${task.look === 'powder' ? '<svg class="cap jar-p" viewBox="0 0 60 30" aria-hidden="true"><rect x="19" y="1.500" width="22" height="6" rx="2" class="half"/><path d="M20.500 8.500h19c1.500 1.500 2 3 2 5V25a3.500 3.500 0 0 1-3.500 3.500H22a3.500 3.500 0 0 1-3.500-3.500V13.500c0-2 .5-3.500 2-5Z" class="case"/><path d="M18.500 18c4-3 7 1.500 11.500 0s7-3 11.500 0v7a3.500 3.500 0 0 1-3.500 3.500H22a3.500 3.500 0 0 1-3.500-3.500Z" class="half"/></svg>' : `<svg class="cap" viewBox="0 0 60 30" aria-hidden="true"><rect x="2" y="3" width="56" height="24" rx="12" class="case"/><path d="M30 3H14a12 12 0 0 0 0 24h16Z" class="half"/><path d="M12 9h12M38 9h9" class="gloss"/></svg>`}<b>${name}</b>${iconButton('more', `${t.details}: ${name}`, `id="n-${id}" data-do="details" data-id="${id}"`, 'dots')}</li>`;
 function tile(book, life, task, day) {
   const a = book.at(task, day), id = esc(task.id), name = esc(task.title);
-  if (task.id === 'water' && a.plan?.unit) return glass(task, a, id, name);
+  if (task.id === 'water' && a.plan?.unit) return glass(task, a, id, name, day === book.now);
   if (task.topic === 'vits' && task.type === 'rep' && !a.plan?.unit) return capsule(task, a, id, name);
   const eating = task.limit === 'calories' && a.logged && !a.over && a.plan.target > 0 && a.value < a.plan.target; // calories colour their card only as far as they really are
   const state = a.x || (a.at != null && a.done <= 0) ? 'x' : a.done >= 1 && !eating ? 'done' : a.over ? 'over' : 'open';

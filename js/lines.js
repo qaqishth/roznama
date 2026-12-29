@@ -1,5 +1,5 @@
 // One short line for each day. They are general on purpose: true at any hour, on a good day or a hard one.
-import { toDate } from './dates.js?v=7db34c14c3';
+import { toDate } from './dates.js?v=fff8661c87';
 export const LINES = {
   ar: [
     'سنة تعب، وسنين راحة.', 'منتخلى عن سنة، عشان نعيش سنين.', 'اللي بينزرع اليوم، بينقطف بعد سنة.', 'مش لازم يوم مثالي، بكفي يوم أحسن بشوي.', 'الخطوة الصغيرة اليوم أقوى من الخطة الكبيرة بكرا.', 'سنة وحدة بتتغير فيها كل السنين اللي بعدها.', 'التعب بيروح، والإنجاز بيضل.', 'الحلم بيصير خطة لما ينحطله تاريخ.',
