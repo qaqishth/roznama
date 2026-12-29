@@ -1,6 +1,6 @@
-import { LINES } from './icons.js?v=04139764b8';
-import { t, lang } from './i18n.js?v=04139764b8';
-import { band } from './score.js?v=04139764b8';
+import { LINES } from './icons.js?v=405a860255';
+import { t, lang } from './i18n.js?v=405a860255';
+import { band } from './score.js?v=405a860255';
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 export const $ = (id) => document.getElementById(id);
 const paths = {

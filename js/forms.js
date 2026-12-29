@@ -1,15 +1,15 @@
 // The three dialogs: task, topic, and adding a whole list from text.
-import { finds, guess, LINES, LINE_GROUPS } from './icons.js?v=04139764b8';
-import { clockText, dec, t, cash, dLong, dMonth, dShort, local, num } from './i18n.js?v=04139764b8';
-import { plus, range, toDate, weekday } from './dates.js?v=04139764b8';
-import { $, badge, bloom, esc, WEEK_TINT, icon, ICONS, iconButton, heatKey, ring, tip, toast, tintOf, TINTS, tone, hue } from './ui.js?v=04139764b8';
-import { sample, world } from './world.js?v=04139764b8';
-import { CATEGORIES } from './core.js?v=04139764b8';
-import { NUTRIENTS, CM, healthPlan, LOWEST, lowestWeight } from './life.js?v=04139764b8';
-import { newId } from './store.js?v=04139764b8';
-import { band, isFinished, isLive, lastRun, planToday, reschedule, scheduleOn, sendBack } from './score.js?v=04139764b8';
-import { norm, parseBulk } from './bulk.js?v=04139764b8';
-import { describe } from './views/topics.js?v=04139764b8';
+import { finds, guess, LINES, LINE_GROUPS } from './icons.js?v=405a860255';
+import { clockText, dec, t, cash, dLong, dMonth, dShort, local, num } from './i18n.js?v=405a860255';
+import { plus, range, toDate, weekday } from './dates.js?v=405a860255';
+import { $, badge, bloom, esc, WEEK_TINT, icon, ICONS, iconButton, heatKey, ring, tip, toast, tintOf, TINTS, tone, hue } from './ui.js?v=405a860255';
+import { sample, world } from './world.js?v=405a860255';
+import { CATEGORIES } from './core.js?v=405a860255';
+import { NUTRIENTS, CM, healthPlan, LOWEST, lowestWeight } from './life.js?v=405a860255';
+import { newId } from './store.js?v=405a860255';
+import { band, isFinished, isLive, lastRun, planToday, reschedule, scheduleOn, sendBack } from './score.js?v=405a860255';
+import { norm, parseBulk } from './bulk.js?v=405a860255';
+import { describe } from './views/topics.js?v=405a860255';
 
 let opener;
 export function openDialog(html, label) {
@@ -154,13 +154,28 @@ export function payForm(app, w) {
 }
 /** the bell: what is waiting, and reminders of your own */
 export function bellForm(app, adding) {
-  const list = app.notices(), own = app.store.plans.remind?.list || [], words = (x) => ({ weigh: () => [t.nz.weigh, t.nz.weighT], sizes: () => [t.nz.sizes, t.nz.sizesT], bill: () => [x.one || t.billsOne, `${cash(x.sum)}${t.comma}${x.late ? t.billLate(dShort(x.due)) : t.billDue(dShort(x.due))}`], task: () => [x.title, x.topic?.name], once: () => [x.title, x.late ? t.overdue(dShort(x.due)) : t.until(dShort(x.due))], payday: () => [t.nz.payday, x.opened == null ? t.nz.paydayT(cash(Math.round(x.save * 2) / 2)) : x.opened > 0 ? t.nz.openedT(cash(x.opened)) : t.nz.closedT], session: () => [x.title, `${t.nz.month}${t.comma}${cash(x.sum)}`], own: () => [x.title, t.nz.own] })[x.key](), label = (x) => ({ weigh: t.nz.log, sizes: t.nz.log, bill: t.markPaid, payday: t.nz.open, session: t.nz.open })[x.key] || t.nz.done;
+  const list = app.notices(), own = app.store.plans.remind?.list || [], words = (x) => ({ left: () => [x.late ? t.end.titleLate : t.end.title, t.end.bell(x.n, x.late)], weigh: () => [t.nz.weigh, t.nz.weighT], sizes: () => [t.nz.sizes, t.nz.sizesT], bill: () => [x.one || t.billsOne, `${cash(x.sum)}${t.comma}${x.late ? t.billLate(dShort(x.due)) : t.billDue(dShort(x.due))}`], task: () => [x.title, x.topic?.name], once: () => [x.title, x.late ? t.overdue(dShort(x.due)) : t.until(dShort(x.due))], payday: () => [t.nz.payday, x.opened == null ? t.nz.paydayT(cash(Math.round(x.save * 2) / 2)) : x.opened > 0 ? t.nz.openedT(cash(x.opened)) : t.nz.closedT], session: () => [x.title, `${t.nz.month}${t.comma}${cash(x.sum)}`], own: () => [x.title, t.nz.own] })[x.key](), label = (x) => ({ left: t.end.go, weigh: t.nz.log, sizes: t.nz.log, bill: t.markPaid, payday: t.nz.open, session: t.nz.open })[x.key] || t.nz.done;
   openDialog(`<div class="bell"><h2>${t.nz.title}</h2>${list.length ? `<ul class="notes">${list.map((x) => { const [a, b] = words(x); return `<li ${x.topic ? hue(x.topic) : `data-t="${{ money: 6, heart: 1, sport: 1 }[x.icon] || 2}"`}>${badge(x.icon, 100)}<div><b dir="auto">${esc(a)}</b><small dir="auto">${esc(b)}</small></div><button type="button" class="line small" data-do="${x.act}" ${x.task ? `data-id="${esc(x.task)}"` : ''} ${x.remind ? `data-id="${esc(x.remind)}"` : ''} data-bell="1">${label(x)}</button>${iconButton('cross', `${t.nz.hide}: ${a}`, `data-do="notice-hide" data-key="${esc(x.id)}"`)}</li>`; }).join('')}</ul>` : `<p class="muted">${t.nz.none}</p>`}
     ${own.length ? `<h3>${t.nz.mine}</h3><ul class="notes own-n">${own.map((r) => `<li><div><b dir="auto">${esc(r.title)}</b><small>${r.every === 'week' ? `${t.nz.week}${t.comma}${t.wd[r.day]}` : t.monthly(r.dom)}</small></div>${iconButton('remove', `${t.remove}: ${r.title}`, `data-do="remind-drop" data-id="${esc(r.id)}"`)}</li>`).join('')}</ul>` : ''}
     ${adding ? `<form id="form" novalidate><div class="field"><label for="r-title">${t.nz.what}</label><input id="r-title" dir="auto" maxlength="80" data-first></div><div class="pair"><div class="field"><label for="r-every">${t.nz.when}</label><select id="r-every"><option value="week">${t.nz.week}</option><option value="month">${t.nz.monthly}</option></select></div><div class="field" id="r-w"><label for="r-day">${t.nz.day}</label><select id="r-day">${[5, 6, 0, 1, 2, 3, 4].map((d) => `<option value="${d}">${t.wd[d]}</option>`).join('')}</select></div><div class="field" id="r-m" hidden><label for="r-dom">${t.nz.dom}</label><input id="r-dom" type="number" inputmode="numeric" min="1" max="31" value="1"></div></div><p class="error" id="form-error" role="alert"></p>${buttons()}</form>` : `<div class="actions"><button type="button" class="main" data-do="close" data-first>${t.close}</button><button type="button" class="line" id="r-new">${t.nz.add}</button></div>`}</div>`, t.nz.title);
   if ($('r-new')) $('r-new').onclick = () => bellForm(app, true); if (!adding) return;
   $('r-every').onchange = () => { const w = $('r-every').value === 'week'; $('r-w').hidden = !w; $('r-m').hidden = w; };
   $('form').onsubmit = (e) => { e.preventDefault(); const title = $('r-title').value.trim(), every = $('r-every').value, dom = Math.round(+$('r-dom').value); if (!title) return fail('r-title', t.needTitle); if (every === 'month' && !(dom >= 1 && dom <= 31)) return fail('r-dom', t.needDom); app.store.put('plans', { id: 'remind', list: [...own, { id: newId(), title, every, from: app.now, ...(every === 'week' ? { day: +$('r-day').value } : { dom }) }] }); app.refresh(); bellForm(app); };
+}
+/* ---- the end of the day: everything still without an answer, each with a way to answer it here ---- */
+export function endForm(app, day, act) {
+  const tonight = day === app.now, list = app.book.hanging(day, tonight), kind = (x) => (x.type === 'once' ? 'once' : x.limit === 'calories' ? 'food' : x.limit === 'spend' ? 'spend' : x.clock ? 'clock' : app.book.at(x, day).plan?.unit ? 'count' : 'plain');
+  if (!list.length) return openDialog(`<div class="end-d"><h2>${t.end.none}</h2><p>${t.end.noneText(app.book.day(day) ?? 0, tonight)}</p><div class="actions"><button type="button" class="main" data-do="close" data-first>${t.close}</button></div></div>`, t.end.title);
+  const b = (x, k, label, cls = 'line') => `<button type="button" class="${cls} small" data-end="${k}" data-id="${esc(x.id)}">${label}</button>`, no = (x) => b(x, 'no', t.end.no), off = (x) => iconButton('cross', `${t.end.off}: ${x.title}`, `data-end="off" data-id="${esc(x.id)}"`);
+  const type = (x, unit, target) => `<label class="end-n"><input type="text" inputmode="decimal" autocomplete="off" data-endn="${esc(x.id)}" aria-label="${t.end.much}: ${esc(x.title)}" placeholder="${target ?? 0}"><span>${unit}</span></label>`;
+  const ways = { plain: (x) => b(x, 'yes', t.end.yes, 'main') + no(x) + off(x), count: (x) => { const p = app.book.at(x, day).plan; return type(x, esc(local(p.unit)), p.target) + (p.target ? b(x, 'yes', t.end.full, 'main') : '') + no(x) + off(x); }, spend: (x) => type(x, t.currency) + b(x, 'zero', t.end.zero), food: (x) => b(x, 'food', t.end.food, 'main') + no(x), clock: (x) => `<label class="end-n"><input type="time" data-endt="${esc(x.id)}" aria-label="${esc(x.title)}"></label>` + no(x) + off(x), once: (x) => b(x, 'yes', t.end.yes, 'main') + b(x, 'later', t.end.later) + b(x, 'drop', t.remove) };
+  const easy = list.filter((x) => ['plain', 'count'].includes(kind(x)));
+  openDialog(`<div class="end-d"><h2>${tonight ? t.end.title : t.end.titleLate}</h2><p>${tonight ? t.end.text(list.length) : t.end.textLate(list.length)}</p><ul>${list.map((x) => { const p = app.book.topics.find((q) => q.id === x.topic); return `<li ${hue(p)}><span class="end-i">${icon(x.icon || guess(x.title) || 'circle-check')}</span><div><b dir="auto">${esc(x.title)}</b><small>${esc(p?.name)}</small></div><div class="end-a">${ways[kind(x)](x)}</div></li>`; }).join('')}</ul>
+    <div class="actions foot">${easy.length > 1 ? `<button type="button" class="line" data-end="all">${t.end.all}</button>` : ''}${list.length > 1 ? `<button type="button" class="line" data-end="rest">${t.end.rest}</button>` : ''}<button type="button" class="line" data-do="close" data-first>${t.end.wait}</button></div></div>`, t.end.title);
+  const d = $('dialog'), go = (what, ids, v) => { const y = d.querySelector('.end-d ul')?.scrollTop || 0; act(day, what, ids, v); if (what === 'food') return; endForm(app, day, act); const u = d.querySelector('.end-d ul'); if (u) u.scrollTop = y; };
+  d.querySelectorAll('[data-end]').forEach((e) => { e.onclick = () => { const k = e.dataset.end; go(k === 'all' ? 'yes' : k === 'rest' ? 'no' : k, k === 'all' ? easy : k === 'rest' ? list : list.filter((x) => x.id === e.dataset.id)); }; });
+  d.querySelectorAll('[data-endn]').forEach((e) => { e.onchange = () => { const x = list.find((q) => q.id === e.dataset.endn), v = dec(e.value, x.limit === 'spend'); if (e.value.trim() && (v > 0 || x.limit === 'spend')) go('value', [x], v); }; e.onkeydown = (k) => { if (k.key === 'Enter') e.blur(); }; });
+  d.querySelectorAll('[data-endt]').forEach((e) => { e.onblur = () => { const m = /^(\d\d):(\d\d)/.exec(e.value); if (!m) return; const x = list.find((q) => q.id === e.dataset.endt), n = +m[1] * 60 + +m[2]; go('time', [x], x.clock.full >= 720 && n < 720 ? n + 1440 : Math.max(60, n)); }; });
 }
 export function sizesForm(app) {
   openDialog(`<form id="form" novalidate><h2>${t.sizes}</h2><p class="muted">${t.sizesText}</p><div class="pair">${Object.keys(CM).map((k, i) => number(`sz-${k}`, `${t.part[k]} (${t.cm})`, app.life.size(k), i ? '' : 'data-first')).join('')}</div><p class="error" id="form-error" role="alert"></p>${buttons()}</form>`, t.sizes);

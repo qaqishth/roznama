@@ -1,15 +1,19 @@
 // What the bell shows: things that don't come every day. Worked out from the data each time, so nothing has to be scheduled.
 // No DOM here. A notice leaves by itself once its thing is done; it can also be put away by hand.
-import { plus, range, toDate, weekday, weekStart } from './dates.js?v=04139764b8';
-import { billDue, dueOn, lastRun } from './score.js?v=04139764b8';
+import { plus, range, toDate, weekday, weekStart } from './dates.js?v=405a860255';
+import { billDue, dueOn, lastRun } from './score.js?v=405a860255';
 /** the last time a reminder came round: a weekday, or a day of the month */
 export function lastTime(r, day) {
   if (r.every === 'week') { let d = day; while (weekday(d) !== r.day) d = plus(d, -1); return d; }
   const last = (y, m) => new Date(y, m + 1, 0).getDate(), d = toDate(day), at = (y, m) => { const x = new Date(y, m, Math.min(r.dom, last(y, m)), 12); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
   const now = at(d.getFullYear(), d.getMonth()); return now <= day ? now : at(d.getFullYear(), d.getMonth() - 1);
 }
-export function notices(life, book, prefs = {}) {
+/** the hour that asks about what is still open today */
+export const EVENING = 21;
+export function notices(life, book, prefs = {}, hour = new Date().getHours()) {
   const day = life.now, out = [], add = (x) => { if (!prefs.hid?.[x.id]) out.push(x); }; if (life.base > day) return out;
+  const last = plus(day, -1), late = last >= (life.s.plans?.start?.day || '0') ? book.hanging(last).length : 0, left = late || (hour >= EVENING ? book.hanging(day, true).length : 0);
+  if (left) add({ id: `left-${late ? last : day}`, key: 'left', icon: 'hourglass', n: left, late: !!late, act: 'end-open' });
   const topic = (id) => book.topics.find((p) => p.id === id), started = life.s.plans?.start?.day || '0';
   if (life.health()) { const friday = weekStart(day), last = life.weights().at(-1)?.id || '0'; if (friday > started && last < friday) add({ id: `kg-${friday}`, key: 'weigh', icon: 'sport', act: 'weigh' }); }
   if (life.sizes().length && plus(life.sizes().at(-1).id, 30) <= day) add({ id: `cm-${life.sizes().at(-1).id}`, key: 'sizes', icon: 'heart', act: 'sizes' });

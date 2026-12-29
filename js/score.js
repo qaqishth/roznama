@@ -4,7 +4,7 @@
 //                 its value for a day lives in days[date][taskId]; -1 means X.
 // One-off task:   runs = [{ from, to, end: null|done|x|back }], the spans it sat on "today".
 // Every topic is worth the same share of the day; inside it, the day's tasks share equally.
-import { plus, range, toDate, lastOfMonth, weekday, iso } from './dates.js?v=04139764b8';
+import { plus, range, toDate, lastOfMonth, weekday, iso } from './dates.js?v=405a860255';
 
 export const BONUS = 5; // points a day gets for work nobody asked for
 /** the bill date a day belongs to: shown from 3 days before, until the next one comes up */
@@ -96,6 +96,10 @@ export class Book {
   freeWork(day) { return this.tasks.some((t) => this.freeOn(t.topic, day) && this.at(t, day)?.done > 0); }
   bonusOn(day) { return this.tasks.some((t) => { if (!t.saving) return false; const a = this.at(t, day); return !!a && a.done > 0; }); }
   /** still to do that day and worth points */
+  /** what nobody answered on a day: not done, not refused, not taken off, nothing written. Work started on is an answer; one-time tasks move on by themselves */
+  hanging(day, tonight) {
+    return this.tasks.filter((t) => t.type !== 'bill' && this.open(t, day) && !(this.days[day]?.[t.id] > 0) && (t.type !== 'once' || tonight) && !(tonight && t.clock?.full >= 720) && !(t.reach && this.tasks.some((x) => x.limit === 'calories' && this.at(x, day))));
+  }
   open(t, day) { const a = this.at(t, day); return !!a && !a.x && !a.out && a.done < 1 && a.at == null; }
   topicPct(p, day) { if (p.from > day) return null; const s = this.topicOn(p, day); return s.idle || (p.later && !s.tasks) || (!s.share && this.freeOn(p.id, day)) ? null : s.share * 100; }
   streak(t) {

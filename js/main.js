@@ -1,18 +1,18 @@
-import { dec, t, cash, lang, local, setLang, dLong } from './i18n.js?v=04139764b8';
-import { plus, today } from './dates.js?v=04139764b8';
-import { Book, band, endRun, isFinished, lastRun, planToday, sendBack } from './score.js?v=04139764b8';
-import { finish, store } from './setup.js?v=04139764b8';
-import { actions as guideActions, add as guideAdd, guideView, setOff, tour } from './guide.js?v=04139764b8';
-import { DAYMAX, Life } from './life.js?v=04139764b8';
-import { notices } from './notices.js?v=04139764b8';
-import { $, burst, dayIcon, esc, floatUp, glide, icon, logo, roll, toast, tone } from './ui.js?v=04139764b8';
-import { clockForm, bump, stepsForm, bellForm, lineForm, projItemForm, moneyFlatForm, payForm, sizesForm, wishForm, billForm, bookForm, bulkForm, mealsForm, recapForm, closeDialog, detailsForm, goalForm, logForm, openDialog, planForm, restoreFocus, taskForm, topicForm, weighForm, yearForm } from './forms.js?v=04139764b8';
-import { newId } from './store.js?v=04139764b8';
-import { enableDrag } from './drag.js?v=04139764b8';
-import { dayView, tick } from './views/day.js?v=04139764b8';
-import { topicsView } from './views/topics.js?v=04139764b8';
-import { progressView, tell } from './views/progress.js?v=04139764b8';
-import { gateView, profileView, tools } from './views/other.js?v=04139764b8';
+import { dec, t, cash, lang, local, setLang, dLong } from './i18n.js?v=405a860255';
+import { plus, today } from './dates.js?v=405a860255';
+import { Book, band, endRun, isFinished, lastRun, planToday, sendBack } from './score.js?v=405a860255';
+import { finish, store } from './setup.js?v=405a860255';
+import { actions as guideActions, add as guideAdd, guideView, setOff, tour } from './guide.js?v=405a860255';
+import { DAYMAX, Life } from './life.js?v=405a860255';
+import { EVENING, notices } from './notices.js?v=405a860255';
+import { $, burst, dayIcon, esc, floatUp, glide, icon, logo, roll, toast, tone } from './ui.js?v=405a860255';
+import { endForm, clockForm, bump, stepsForm, bellForm, lineForm, projItemForm, moneyFlatForm, payForm, sizesForm, wishForm, billForm, bookForm, bulkForm, mealsForm, recapForm, closeDialog, detailsForm, goalForm, logForm, openDialog, planForm, restoreFocus, taskForm, topicForm, weighForm, yearForm } from './forms.js?v=405a860255';
+import { newId } from './store.js?v=405a860255';
+import { enableDrag } from './drag.js?v=405a860255';
+import { dayView, tick } from './views/day.js?v=405a860255';
+import { topicsView } from './views/topics.js?v=405a860255';
+import { progressView, tell } from './views/progress.js?v=405a860255';
+import { gateView, profileView, tools } from './views/other.js?v=405a860255';
 
 const GATES = ['signin', 'signup', 'forgot', 'sent', 'full', 'confirm'], PAGES = ['today', 'topics', 'progress', 'profile'];
 const app = {
@@ -70,7 +70,7 @@ function draw() {
   const alive = [...root.querySelectorAll('.p-today .life')], seen = garden; if (seen.day === app.day) alive.forEach((e) => { if (!seen.ids.has(e.dataset.life)) e.classList.add('born'); }); garden = { day: app.page === 'today' ? app.day : seen.day, ids: app.page === 'today' ? new Set(alive.map((e) => e.dataset.life)) : seen.ids };
   glide(root); roll(root.querySelector('.p-today .score'), 'score'); tick();
   if (store.user && !store.prefs.guide && app.page === 'today') celebrate(root);
-  if (store.user && !store.prefs.guide) { awards(); if (store.prefs.tour == null) greet(); } tour(app);
+  if (store.user && !store.prefs.guide) { awards(); if (store.prefs.tour == null) { greet(); evening(); } } tour(app);
   open.forEach((id) => { if ($(id)) $(id).open = true; }); if (focus && document.activeElement?.id !== focus) $(focus)?.focus({ preventScroll: true });
 }
 /* the card that was just tapped fills from the finger; a topic or a day that just became complete throws petals */
@@ -124,6 +124,26 @@ function clockNow(x) {
 }
 /* spending from the card itself: the amounts underneath follow the new total */
 function setSpend(v, typed) { const day = app.day, total = Math.max(0, Math.round((v || 0) * 1000) / 1000), { put, gone } = app.life.respend(day, total, `q-${day}`); put.forEach((e) => store.put('expenses', e)); gone.forEach((id) => store.drop('expenses', id)); app.touch('spend'); store.mark(day, 'spend', total || (typed ? 0 : null)); }
+/* the answers given at the end of the day; each is written on the day it was asked about */
+function answer(day, what, list, v) {
+  const was = app.day; app.day = day;
+  for (const x of list) {
+    if (what === 'food') { app.day = day; mealsForm(app); $('dialog').addEventListener('close', () => setTimeout(() => { app.day = was; draw(); if (!$('dialog').open) endForm(app, day, answer); }, 0), { once: true }); return; }
+    if (what === 'yes') setState(x, 'done'); else if (what === 'off') store.mark(day, `off:${x.id}`, 1); else if (what === 'zero') setSpend(0, true); else if (what === 'time') store.mark(day, x.id, v);
+    else if (what === 'value') (x.limit === 'spend' ? setSpend(v, true) : setCount(x.id, v));
+    else if (what === 'drop') app.removeTask(x); else if (x.type === 'once') store.put('tasks', planToday(sendBack(x, app.now), plus(app.now, 1)));
+    else { store.mark(day, x.id, -1); if (x.limit === 'calories') store.list('tasks').filter((q) => q.reach && app.book.at(q, day) && !(app.life.value(q.id, day) > 0)).forEach((q) => store.mark(day, q.id, -1)); }
+  }
+  app.day = was; app.refresh(); draw();
+}
+/* asked once in the evening about today, and once the next morning about yesterday; the bell keeps the way back */
+const asked = (k) => { try { if (localStorage.getItem('roznama-end') === k) return true; localStorage.setItem('roznama-end', k); } catch { /* asked again next time */ } return false; };
+const unsettled = () => { const last = plus(app.now, -1); return last >= (store.plans.start?.day || '0') && app.book.hanging(last).length ? last : new Date().getHours() >= EVENING && app.book.hanging(app.now, true).length ? app.now : null; };
+let ending;
+function evening() {
+  clearTimeout(ending); if (!unsettled()) return;
+  ending = setTimeout(() => { const day = store.user && !store.prefs.guide && !$('dialog').open && app.page === 'today' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName) ? unsettled() : null; if (day && !asked(`${day}-${day === app.now ? 'night' : 'morning'}`)) endForm(app, day, answer); }, store.online ? 2500 : 700);
+}
 const ROOMS = { read: 'read', food: 'body', sport: 'body', money: 'money' };
 function download() {
   const cell = (v) => `"${String(v ?? '').replace(/^[=+@-](?!\d)/, "'$&").replace(/"/g, '""')}"`, name = (x) => local(store.topics[x.topic]?.name), rows = [[t.today, t.topic, t.task, t.cTotal]];
@@ -148,7 +168,7 @@ const actions = {
   'new-topic': () => topicForm(app), 'edit-topic': (e) => topicForm(app, store.topics[e.dataset.id]), 'remove-topic': (e) => app.removeTopic(store.topics[e.dataset.id]),
   details: (e) => detailsForm(app, app.task(e.dataset.id)), log: (e) => { app.day = app.now; entry(app.task(e.dataset.id)); }, bill: (e) => billForm(app, e.dataset.id), 'pay-bill': (e) => { const x = app.task(e.dataset.id), a = app.book.at(x, app.now); app.day = app.now; if (a) setState(x, a.done ? 'open' : 'done'); if (e.dataset.bell) { app.refresh(); bellForm(app); } }, recap: (e) => recapForm(app, [[e.dataset.kind, e.dataset.day]]), plan: (e) => planForm(app, e.dataset.kind), book: (e) => bookForm(app, e.dataset.id), weigh: () => weighForm(app), line: () => lineForm(app), bell: () => bellForm(app),
   'notice-hide': (e) => { const old = Object.entries(store.prefs.hid || {}).slice(-80); store.setPref('hid', { ...Object.fromEntries(old), [e.dataset.key]: 1 }); bellForm(app); },
-  'notice-done': (e) => { app.day = app.now; setState(app.task(e.dataset.id), 'done'); app.refresh(); bellForm(app); }, 'open-money': () => { closeDialog(); app.page = 'progress'; app.tab = 'money'; draw(); scrollTo(0, 0); },
+  'end-open': () => { const day = unsettled(); if (day) endForm(app, day, answer); }, 'notice-done': (e) => { app.day = app.now; setState(app.task(e.dataset.id), 'done'); app.refresh(); bellForm(app); }, 'open-money': () => { closeDialog(); app.page = 'progress'; app.tab = 'money'; draw(); scrollTo(0, 0); },
   'remind-done': (e) => { const p = store.plans.remind; store.put('plans', { ...p, list: p.list.map((r) => (r.id === e.dataset.id ? { ...r, done: app.now } : r)) }); app.refresh(); bellForm(app); }, 'remind-drop': (e) => { const p = store.plans.remind; store.put('plans', { ...p, list: p.list.filter((r) => r.id !== e.dataset.id) }); app.refresh(); bellForm(app); }, 'proj-item': (e) => projItemForm(app, +e.dataset.i, +e.dataset.item, +e.dataset.got), 'new-goal': () => goalForm(app), 'edit-goal': (e) => goalForm(app, e.dataset.id), tab: (e) => { app.tab = e.dataset.tab; draw(); },
   'edit-wish': (e) => wishForm(app, e.dataset.id),
   sizes: () => sizesForm(app), pay: (e) => { const w = store.wishes[e.dataset.id], n = app.life.next(w); if (w.debt || w.rest || w.step) return payForm(app, w); if (!app.life.canPay(app.book, w)) return; app.payWish(w, n, e); },
