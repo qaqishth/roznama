@@ -1,11 +1,11 @@
-import { guess } from '../icons.js?v=71cd754e69';
-import { cupsBy } from '../life.js?v=71cd754e69';
-import { clockText, t, lang, cash, dFull, dLong, dShort, local, num } from '../i18n.js?v=71cd754e69';
-import { toDate, plus, range, weekday, weekStart } from '../dates.js?v=71cd754e69';
-import { band, BONUS } from '../score.js?v=71cd754e69';
-import { badge, bloom, esc, WEEK_TINT, icon, iconButton, hue, tip, tone } from '../ui.js?v=71cd754e69';
-import { living, sample, world } from '../world.js?v=71cd754e69';
-import { lineOf } from '../lines.js?v=71cd754e69';
+import { guess } from '../icons.js?v=6682aaafd3';
+import { cupsBy } from '../life.js?v=6682aaafd3';
+import { clockText, t, lang, cash, dFull, dLong, dShort, local, num } from '../i18n.js?v=6682aaafd3';
+import { toDate, plus, range, weekday, weekStart } from '../dates.js?v=6682aaafd3';
+import { band, BONUS } from '../score.js?v=6682aaafd3';
+import { badge, bloom, esc, WEEK_TINT, icon, iconButton, hue, tip, tone } from '../ui.js?v=6682aaafd3';
+import { living, sample, world } from '../world.js?v=6682aaafd3';
+import { lineOf } from '../lines.js?v=6682aaafd3';
 
 export const startCard = () => `<section class="start">${badge('leaf', 60, 'huge')}<h2>${t.startTitle}</h2><p>${t.startText}</p><div class="actions"><button type="button" class="main" data-do="new-topic">${t.addTopic}</button><button type="button" class="line" data-do="bulk">${t.startMany}</button></div></section>`;
 
@@ -63,8 +63,6 @@ function glass(task, a, id, name, isNow) {
 const pagesWhy = (life, day) => { const r = life.readOn(day); return r ? t.pagesLeft(num(r.left), num(r.days)) : ''; };
 /* the money left from other days, or spent over them */
 function spareWhy(life, day) { const b = life.spareOn(day)?.balance || 0; return b > 0 ? `<b class="bal up">${t.spareUp(cash(b))}</b>` : b < 0 ? `<b class="bal down">${t.spareDown(cash(-b))}</b>` : ''; }
-/* one block for every hour of the day's work; the card itself is coloured only when they are all there */
-const hourBar = (a) => `<span class="hours" aria-hidden="true">${Array.from({ length: Math.ceil(a.plan.target) }, (_, i) => `<i style="--h:${Math.round(Math.max(0, Math.min(1, (a.value - i) / Math.min(1, a.plan.target - i))) * 100)}%"></i>`).join('')}</span>`;
 /* the hours kept from longer days */
 function hoursWhy(life, day) { const b = life.shiftOn(day)?.balance || 0; return b > 0 ? `<b class="bal up">${t.hoursOver(num(b, 2))}</b>` : b < 0 ? `<b class="bal down">${t.hoursUnder(num(-b, 2))}</b>` : ''; }
 /* work longer than one day: how much of the whole thing is behind, today's minutes included */
@@ -84,13 +82,13 @@ function tile(book, life, task, day) {
   const a = book.at(task, day), id = esc(task.id), name = esc(task.title);
   if (task.id === 'water' && a.plan?.unit) return glass(task, a, id, name, day === book.now);
   if (task.topic === 'vits' && !task.icon && task.type === 'rep' && !a.plan?.unit) return capsule(task, a, id, name);
-  const eating = task.limit === 'calories' && a.logged && !a.over && a.plan.target > 0 && a.value < a.plan.target; // calories colour their card only as far as they really are
+  const eating = !!task.limit && a.logged && !a.over && a.plan.target > 0 && a.value < a.plan.target && !(task.limit === 'spend' && !a.value); // every card with a number colours exactly as far as its number goes
   const state = a.x || (a.at != null && a.done <= 0) ? 'x' : a.done >= 1 && !eating ? 'done' : a.over ? 'over' : 'open';
   const card = task.card && !a.plan?.unit && !a.bill, square = card || ((task.topic === 'pray' || task.topic === 'sleep' || task.topic === 'vits') && task.type === 'rep' && !a.plan?.unit);
-  const counted = !!a.plan?.unit && !a.plan.auto && !a.plan.limit && !a.x, shift = task.flex === 'shift' && !a.free && a.plan?.target > 0 && !a.x, part = state === 'done' ? 100 : eating ? Math.round((a.value / a.plan.target) * 100) : shift ? 0 : a.plan?.limit ? (a.over ? 100 : 0) : Math.round(a.done * 100), used = a.plan?.limit && !eating && a.logged && a.plan.target ? Math.min(100, Math.round((a.value / a.plan.target) * 100)) : null;
+  const counted = !!a.plan?.unit && !a.plan.auto && !a.plan.limit && !a.x, part = state === 'done' ? 100 : eating ? Math.round((a.value / a.plan.target) * 100) : a.plan?.limit ? (a.over ? 100 : 0) : Math.round(a.done * 100), used = a.plan?.limit && !eating && a.logged && a.plan.target ? Math.min(100, Math.round((a.value / a.plan.target) * 100)) : null;
   return `<li class="tile is-${state} ${a.bonus ? 'is-bonus' : a.bill ? 'is-bill' : counted || (task.limit === 'spend' && a.plan?.target != null && !a.x) ? `is-count${task.limit === 'spend' || task.flex === 'project' || task.flex === 'shift' ? ' is-long' : ''}` : square ? `is-square${task.clock ? ' is-clock' : ''}${card ? ' is-card' : ''}` : ''}" data-band="${a.over ? 'w' : band(part)}"><i class="fill" data-glide="fill-${id}" data-g="${part}" style="--g:${part}"></i>
     <button type="button" class="face" id="c-${id}" data-do="tap" data-id="${id}" aria-pressed="${state === 'done'}" aria-label="${name}: ${t.state[state === 'over' ? 'x' : state]}" title="${esc(local(task.note) || t.tapDone)}"></button>
-    ${task.id === 'pages' && !task.icon ? '' : mark(task, a, card)}${task.id === 'pages' && !task.icon ? `<svg class="open-book" viewBox="0 0 44 32" aria-hidden="true"><path class="cv" d="M2 6c8-3 15-2 20 2 5-4 12-5 20-2v22c-8-3-15-2-20 2-5-4-12-5-20-2Z"/><path class="pg" d="M22 8c-5-4-11-4.500-17-2.500v18.500c6-2 12-1.500 17 2.500 5-4 11-4.500 17-2.500V5.500C33 3.500 27 4 22 8Z"/><path class="flip" d="M22 8c5-4 11-4.500 17-2.500v18.500c-6-2-12-1.500-17 2.500Z"/><path class="mid" d="M22 8v18.500"/></svg>` : ''}<div class="txt"><b>${name}</b><small>${sub(task, a, book, life, day)}</small>${task.whole || ''}${shift ? hourBar(a) : ''}${task.why ? `<span class="why">${task.why}</span>` : ''}${task.limit === 'spend' && a.over && !task.spare ? `<span class="why">${t.overBy(cash(a.value - a.plan.target))}</span>` : ''}</div>
+    ${task.id === 'pages' && !task.icon ? '' : mark(task, a, card)}${task.id === 'pages' && !task.icon ? `<svg class="open-book" viewBox="0 0 44 32" aria-hidden="true"><path class="cv" d="M2 6c8-3 15-2 20 2 5-4 12-5 20-2v22c-8-3-15-2-20 2-5-4-12-5-20-2Z"/><path class="pg" d="M22 8c-5-4-11-4.500-17-2.500v18.500c6-2 12-1.500 17 2.500 5-4 11-4.500 17-2.500V5.500C33 3.500 27 4 22 8Z"/><path class="flip" d="M22 8c5-4 11-4.500 17-2.500v18.500c-6-2-12-1.500-17 2.500Z"/><path class="mid" d="M22 8v18.500"/></svg>` : ''}<div class="txt"><b>${name}</b><small>${sub(task, a, book, life, day)}</small>${task.whole || ''}${task.why ? `<span class="why">${task.why}</span>` : ''}${task.limit === 'spend' && a.over && !task.spare ? `<span class="why">${t.overBy(cash(a.value - a.plan.target))}</span>` : ''}</div>
     ${task.type === 'once' && !card && day === book.now && state === 'open' ? `<span class="grip" data-grip="${id}" title="${t.drag}">${icon('grip')}</span>` : ''}${a.bonus || a.bill || a.plan?.auto ? '' : iconButton('cross', `${a.x ? t.unmark : t.markX}: ${task.title}`, `id="x-${id}" data-do="x" data-id="${id}" aria-pressed="${a.x}"`, 'cross')}${iconButton('more', `${t.details}: ${task.title}`, `id="n-${id}" data-do="details" data-id="${id}"`, 'dots')}${used == null ? '' : `<span class="used" aria-hidden="true"><i data-band="${a.over ? 'w' : 4}" style="width:${used}%"></i></span>`}</li>`;
 }
 /* what is left of today, moving with the clock; a mark shows bedtime until it is kept */
